@@ -2,15 +2,9 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-<<<<<<< HEAD
 import { Building2, ExternalLink, MapPin } from 'lucide-react';
 import { api, errMsg, FILE_BASE, qs } from '@/lib/api';
 import { dateID, titleCaseRegion } from '@/lib/format';
-=======
-import { Building2, ExternalLink, MapPin, Trash2 } from 'lucide-react';
-import { api, errMsg, FILE_BASE, qs } from '@/lib/api';
-import { dateID } from '@/lib/format';
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import { Meta, MyApplication } from '@/lib/types';
 import Pagination from '@/components/Pagination';
 import RoleGuard from '@/components/RoleGuard';
@@ -42,19 +36,6 @@ function ApplicationsContent() {
     load(1);
   }, [load]);
 
-<<<<<<< HEAD
-=======
-  const handleWithdraw = async (id: number) => {
-    if (!confirm('Batalkan lamaran ini?')) return;
-    try {
-      await api(`/applications/${id}`, { method: 'DELETE' });
-      load(meta?.page ?? 1);
-    } catch (e) {
-      setError(errMsg(e));
-    }
-  };
-
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -112,11 +93,7 @@ function ApplicationsContent() {
                       <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                         <span className="font-medium text-slate-700">{a.company_name}</span>
                         <span className="inline-flex items-center gap-1">
-<<<<<<< HEAD
                           <MapPin className="h-3.5 w-3.5" /> {titleCaseRegion(a.province_name)} ({a.employment_type_name})
-=======
-                          <MapPin className="h-3.5 w-3.5" /> {a.province_name} ({a.employment_type_name})
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                         </span>
                         <span>Dilamar pada {dateID(a.applied_at)}</span>
                       </div>
@@ -127,14 +104,6 @@ function ApplicationsContent() {
                     <Link href={`/jobs/${jobIdentifier}`} className="btn-outline px-3 py-1.5 text-xs">
                       <ExternalLink className="mr-1 h-3.5 w-3.5" /> Detail
                     </Link>
-<<<<<<< HEAD
-=======
-                    {a.status === 'submitted' && (
-                      <button onClick={() => handleWithdraw(a.id)} className="btn-danger">
-                        <Trash2 className="mr-1 h-3.5 w-3.5" /> Batalkan
-                      </button>
-                    )}
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                   </div>
                 </div>
               );

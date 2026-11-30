@@ -169,22 +169,32 @@ function ManageRecruitmentContent() {
           title: 'Portfolio Utama',
           url: applicant.portfolio_url || '',
           fileUrl: raw.portfolio_path || raw.portfolio_file_url || '',
+          fileName: raw.portfolio_file_name || '',
         },
       ];
     }
 
-    // Media Sosial
-    const socialItems = parseJsonArray<{ platform?: string; url?: string }>(raw.social_media_items);
-    const findSocial = (key: string) =>
-      socialItems.find((s) => s.platform?.toLowerCase().includes(key))?.url || '';
+    // Media Sosial (semua item dari social_media_items + fallback kolom lama)
+    const socialItems = parseJsonArray<{ platform?: string; url?: string }>(raw.social_media_items).filter(
+      (s) => s?.url && String(s.url).trim()
+    );
 
-    const socials = [
-      { label: 'LinkedIn', url: raw.linkedin_url || findSocial('linkedin') },
-      { label: 'GitHub', url: raw.github_url || findSocial('github') },
-      { label: 'Instagram', url: raw.instagram_url || findSocial('instagram') },
-      { label: 'X (Twitter)', url: raw.x_url || raw.twitter_url || findSocial('x') || findSocial('twitter') },
-      { label: 'TikTok', url: raw.tiktok_url || findSocial('tiktok') },
-    ].filter((s) => s.url);
+    let socials: { label: string; url: string }[] = [];
+    if (socialItems.length > 0) {
+      socials = socialItems.map((s) => ({
+        label: s.platform || 'Media Sosial',
+        url: String(s.url).trim(),
+      }));
+    } else {
+      if (raw.linkedin_url) socials.push({ label: 'LinkedIn', url: raw.linkedin_url });
+      if (raw.github_url) socials.push({ label: 'GitHub', url: raw.github_url });
+      if (raw.instagram_url) socials.push({ label: 'Instagram', url: raw.instagram_url });
+      if (raw.x_url || raw.twitter_url) socials.push({ label: 'X (Twitter)', url: raw.x_url || raw.twitter_url });
+      if (raw.tiktok_url) socials.push({ label: 'TikTok', url: raw.tiktok_url });
+      if (raw.social_media_url && !socials.some((s) => s.url === raw.social_media_url)) {
+        socials.push({ label: 'Media Sosial', url: raw.social_media_url });
+      }
+    }
 
     const skillTags = applicant.skills
       ? applicant.skills
@@ -343,7 +353,7 @@ function ManageRecruitmentContent() {
                 <div>
                   <span className="text-slate-400">Tanggal Lahir</span>
                   <p className="mt-0.5 font-semibold text-slate-800">
-                    {raw.birth_date ? dateID(raw.birth_date) : '-'}
+                    {raw.birth_date ? dateID(String(raw.birth_date).slice(0, 10)) : '-'}
                   </p>
                 </div>
                 <div>
@@ -530,10 +540,12 @@ function ManageRecruitmentContent() {
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"
                       >
                         <div>
-                          <p className="font-bold text-slate-800">{port.title || `Portfolio #${idx + 1}`}</p>
+                          <p className="font-bold text-slate-800">
+                            {port.title?.trim() ? port.title : `Portfolio #${idx + 1}`}
+                          </p>
                           {port.url && (
                             <a
-                              href={port.url}
+                              href={port.url.startsWith('http') ? port.url : `https://${port.url}`}
                               target="_blank"
                               rel="noreferrer"
                               className="mt-0.5 inline-flex items-center gap-1 text-brand-blue hover:underline"
@@ -549,7 +561,7 @@ function ManageRecruitmentContent() {
                             rel="noreferrer"
                             className="btn-outline px-2.5 py-1 text-[11px]"
                           >
-                            <FileText className="mr-1 h-3 w-3" /> Lihat PDF Portfolio
+                            <FileText className="mr-1 h-3 w-3" /> {port.fileName || 'Lihat PDF Portfolio'}
                           </a>
                         )}
                       </div>
@@ -569,16 +581,21 @@ function ManageRecruitmentContent() {
               </div>
 
               {socials.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {socials.map((s) => (
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {socials.map((s, idx) => (
                     <a
-                      key={s.label}
-                      href={s.url}
+                      key={`${s.label}-${idx}`}
+                      href={s.url.startsWith('http') ? s.url : `https://${s.url}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 transition hover:border-brand-blue hover:text-brand-blue"
+                      className="flex flex-col rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 transition hover:border-brand-blue hover:bg-brand-light/30"
                     >
-                      <ExternalLink className="h-3.5 w-3.5 text-brand-blue" /> {s.label}
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {s.label}
+                      </span>
+                      <span className="mt-0.5 inline-flex items-center gap-1.5 break-all font-semibold text-brand-blue">
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {s.url}
+                      </span>
                     </a>
                   ))}
                 </div>

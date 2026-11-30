@@ -19,15 +19,12 @@ export interface MasterItem {
   name: string;
 }
 
-<<<<<<< HEAD
 // Provinsi (id 2 digit) & Kota/Kabupaten (id 4 digit) dari tabel reg_*
 export interface RegionItem {
   id: string;
   name: string;
 }
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 export interface Meta {
   page: number;
   limit: number;
@@ -52,7 +49,6 @@ export interface Recruitment {
   category_name: string;
   employment_type_id: number;
   employment_type_name: string;
-<<<<<<< HEAD
   province_id: string;
   province_name: string;
   regency_id: string | null;
@@ -61,10 +57,6 @@ export interface Recruitment {
   district_name: string | null;
   village_id: string | null;
   village_name: string | null;
-=======
-  province_id: number;
-  province_name: string;
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   title: string;
   detail_address: string;
   salary_min: number | null;
@@ -90,7 +82,6 @@ export interface Company {
   description: string | null;
   npwp: string | null;
   nib: string | null;
-<<<<<<< HEAD
   province_id: string | null;
   province_name?: string | null;
   regency_id?: string | null;
@@ -99,10 +90,6 @@ export interface Company {
   district_name?: string | null;
   village_id?: string | null;
   village_name?: string | null;
-=======
-  province_id: number | null;
-  province_name?: string | null;
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   detail_address: string | null;
   website: string | null;
   phone: string | null;
@@ -123,11 +110,7 @@ export interface CandidateProfile {
   phone: string | null;
   gender: 'Laki-laki' | 'Perempuan' | null;
   birth_date: string | null;
-<<<<<<< HEAD
   province_id: string | null;
-=======
-  province_id: number | null;
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   province_name?: string | null;
   address: string | null;
   headline: string | null;
@@ -136,11 +119,17 @@ export interface CandidateProfile {
   institution: string | null;
   major: string | null;
   graduation_year: string | null;
+  additional_educations?: any[];
   certifications: string | null;
+  certification_items?: any[];
   skills: string | null;
   portfolio_url: string | null;
+  portfolio_path?: string | null;
+  portfolio_file_name?: string | null;
+  portfolio_items?: any[];
   linkedin_url: string | null;
   social_media_url?: string | null;
+  social_media_items?: any[];
   cv_path: string | null;
 }
 
@@ -174,15 +163,27 @@ export interface Applicant {
   candidate_name: string;
   candidate_email: string;
   phone: string | null;
+  gender?: 'Laki-laki' | 'Perempuan' | null;
+  birth_date?: string | null;
+  address?: string | null;
   photo_path?: string | null;
   headline: string | null;
+  summary?: string | null;
   education_level: string | null;
   institution: string | null;
   major: string | null;
   graduation_year: string | null;
+  additional_educations?: any[];
   skills: string | null;
   certifications: string | null;
+  certification_items?: any[];
   portfolio_url: string | null;
+  portfolio_path?: string | null;
+  portfolio_file_name?: string | null;
+  portfolio_items?: any[];
+  linkedin_url?: string | null;
+  social_media_url?: string | null;
+  social_media_items?: any[];
   cv_path: string | null;
   province_name: string | null;
   experiences: CandidateExperience[];

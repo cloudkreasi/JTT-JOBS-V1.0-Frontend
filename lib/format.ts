@@ -50,7 +50,6 @@ export function salary(min: number | null, max: number | null, hideSalary?: bool
   if (min) return `Mulai ${rp(min)}`;
   if (max) return `Hingga ${rp(max)}`;
   return 'Gaji kompetitif';
-<<<<<<< HEAD
 }
 // ===== Nama wilayah =====
 // Data wilayah (reg_provinces, reg_regencies) tersimpan HURUF BESAR, mis. "DKI JAKARTA", "KOTA ADM. JAKARTA PUSAT".
@@ -79,6 +78,3 @@ export function joinRegion(parts: Array<string | null | undefined>): string {
     .map(titleCaseRegion)
     .join(', ');
 }
-=======
-}
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be

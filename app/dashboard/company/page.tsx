@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-<<<<<<< HEAD
 import { ArrowLeft, Building2, Camera, Crown, ExternalLink, FileText, Save, Trash2, Upload } from 'lucide-react';
 import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -40,22 +39,10 @@ function formatNpwpInput(raw: string): string {
   if (digits.length > 12) formatted += '.' + digits.slice(12, 15);
   return formatted;
 }
-=======
-import { ArrowLeft, Building2, Camera, Crown, Save } from 'lucide-react';
-import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { planBadge } from '@/lib/format';
-import { Company, MasterItem } from '@/lib/types';
-import RoleGuard from '@/components/RoleGuard';
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
 export default function CompanyProfileManagerPage() {
   const { refreshUser } = useAuth();
   const [activeCompany, setActiveCompany] = useState<Company | null>(null);
-<<<<<<< HEAD
-=======
-  const [provinces, setProvinces] = useState<MasterItem[]>([]);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [isCreatingNew, setIsCreatingNew] = useState(false);
 
   // Logo states
@@ -64,26 +51,19 @@ export default function CompanyProfileManagerPage() {
   const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
-<<<<<<< HEAD
   // Legal documents states (NPWP & NIB)
   const [npwpDocUrl, setNpwpDocUrl] = useState('');
   const [nibDocUrl, setNibDocUrl] = useState('');
   const [npwpFile, setNpwpFile] = useState<File | null>(null);
   const [nibFile, setNibFile] = useState<File | null>(null);
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   // Form fields
   const [name, setName] = useState('');
   const [industry, setIndustry] = useState('');
   const [companySize, setCompanySize] = useState('');
   const [npwp, setNpwp] = useState('');
   const [nib, setNib] = useState('');
-<<<<<<< HEAD
   const [region, setRegion] = useState<RegionValue>(emptyRegion);
-=======
-  const [provinceId, setProvinceId] = useState('');
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [detailAddress, setDetailAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
@@ -96,18 +76,11 @@ export default function CompanyProfileManagerPage() {
 
   const RequiredStar = () => <span className="ml-0.5 font-bold text-red-600">*</span>;
 
-<<<<<<< HEAD
   const resolveFileUrl = (raw?: string | null) => {
-=======
-  const getLogoSrc = (company: Company | null) => {
-    const c = company as any;
-    const raw = c?.logo_path || c?.logo_url || c?.logo || '';
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     if (!raw) return '';
     return raw.startsWith('http') ? raw : `${FILE_BASE}${raw}`;
   };
 
-<<<<<<< HEAD
   const getLogoSrc = (company: Company | null) => {
     const c = company as any;
     const raw = c?.logo_path || c?.logo_url || c?.logo || '';
@@ -116,16 +89,12 @@ export default function CompanyProfileManagerPage() {
 
   const hydrateCompany = (c: Company) => {
     const raw = c as any;
-=======
-  const hydrateCompany = (c: Company) => {
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     setIsCreatingNew(false);
     setActiveCompany(c);
     setPendingLogoFile(null);
     setLogoPreviewUrl('');
     setLogoPath(getLogoSrc(c));
 
-<<<<<<< HEAD
     setNpwpDocUrl(resolveFileUrl(raw?.npwp_path || raw?.npwp_file || raw?.npwp_url || ''));
     setNibDocUrl(resolveFileUrl(raw?.nib_path || raw?.nib_file || raw?.nib_url || ''));
     setNpwpFile(null);
@@ -142,14 +111,6 @@ export default function CompanyProfileManagerPage() {
       districtId: c.district_id ?? '',
       villageId: c.village_id ?? '',
     });
-=======
-    setName(c.name ?? '');
-    setIndustry(c.industry ?? '');
-    setCompanySize(c.company_size ?? '');
-    setNpwp(c.npwp ?? '');
-    setNib(c.nib ?? '');
-    setProvinceId(c.province_id ? String(c.province_id) : '');
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     setDetailAddress(c.detail_address ?? '');
     setPhone(c.phone ?? '');
     setWebsite(c.website ?? '');
@@ -157,15 +118,7 @@ export default function CompanyProfileManagerPage() {
   };
 
   const loadData = async () => {
-<<<<<<< HEAD
     const cRes = await api<{ data: Company[] }>('/companies/my');
-=======
-    const [cRes, pRes] = await Promise.all([
-      api<{ data: Company[] }>('/companies/my'),
-      api<{ data: MasterItem[] }>('/master/provinces'),
-    ]);
-    setProvinces(pRes.data);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     if (cRes.data.length > 0) {
       hydrateCompany(cRes.data[0]);
     } else {
@@ -180,7 +133,6 @@ export default function CompanyProfileManagerPage() {
       .finally(() => setLoading(false));
   }, []);
 
-<<<<<<< HEAD
   const handleNpwpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNpwp(formatNpwpInput(e.target.value));
   };
@@ -190,15 +142,12 @@ export default function CompanyProfileManagerPage() {
     setNib(digitsOnly);
   };
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const uploadLogoForCompany = async (companyId: number, file: File) => {
     const fd = new FormData();
     fd.append('logo', file);
     return apiUpload<{ data?: Company; logo_path?: string }>(`/companies/${companyId}/logo`, fd);
   };
 
-<<<<<<< HEAD
   const uploadLegalDocuments = async (companyId?: number) => {
     if (!npwpFile && !nibFile) return null;
 
@@ -243,8 +192,6 @@ export default function CompanyProfileManagerPage() {
     setter(file);
   };
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -287,7 +234,6 @@ export default function CompanyProfileManagerPage() {
       return;
     }
 
-<<<<<<< HEAD
     const npwpDigits = npwp.replace(/\D/g, '');
     if (npwpDigits.length !== 15 && npwpDigits.length !== 16) {
       setError('Nomor NPWP perusahaan wajib diisi dengan 15 digit atau 16 digit.');
@@ -301,8 +247,6 @@ export default function CompanyProfileManagerPage() {
       return;
     }
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     setSaving(true);
     try {
       const body = {
@@ -311,14 +255,10 @@ export default function CompanyProfileManagerPage() {
         companySize: companySize || null,
         npwp: npwp || null,
         nib: nib || null,
-<<<<<<< HEAD
         provinceId: region.provinceId || null,
         regencyId: region.regencyId || null,
         districtId: region.districtId || null,
         villageId: region.villageId || null,
-=======
-        provinceId: provinceId ? Number(provinceId) : null,
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         detailAddress: detailAddress || null,
         phone: phone || null,
         website: website || null,
@@ -333,7 +273,6 @@ export default function CompanyProfileManagerPage() {
           if (logoRes.data) createdCompany = logoRes.data;
         }
 
-<<<<<<< HEAD
         const docRes = await uploadLegalDocuments(createdCompany?.id);
         if (docRes?.data) createdCompany = docRes.data;
 
@@ -341,17 +280,12 @@ export default function CompanyProfileManagerPage() {
         hydrateCompany(createdCompany);
         if (docRes?.npwp_path) setNpwpDocUrl(resolveFileUrl(docRes.npwp_path));
         if (docRes?.nib_path) setNibDocUrl(resolveFileUrl(docRes.nib_path));
-=======
-        await refreshUser();
-        hydrateCompany(createdCompany);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         setMsg('Profil perusahaan berhasil disimpan & dihubungkan ke akunmu!');
       } else if (activeCompany) {
         const res = await api<{ data: Company }>(`/companies/${activeCompany.id}`, {
           method: 'PATCH',
           body,
         });
-<<<<<<< HEAD
         let updatedCompany = res.data;
 
         const docRes = await uploadLegalDocuments(activeCompany.id);
@@ -360,9 +294,6 @@ export default function CompanyProfileManagerPage() {
         hydrateCompany(updatedCompany);
         if (docRes?.npwp_path) setNpwpDocUrl(resolveFileUrl(docRes.npwp_path));
         if (docRes?.nib_path) setNibDocUrl(resolveFileUrl(docRes.nib_path));
-=======
-        hydrateCompany(res.data);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         setMsg('Profil & legalitas perusahaan berhasil diperbarui!');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -374,11 +305,8 @@ export default function CompanyProfileManagerPage() {
     }
   };
 
-<<<<<<< HEAD
   const npwpDigitCount = npwp.replace(/\D/g, '').length;
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   if (loading) {
     return (
       <RoleGuard roles={['company', 'admin', 'super_admin']}>
@@ -498,7 +426,6 @@ export default function CompanyProfileManagerPage() {
             </div>
             <div>
               <label className="label">Skala Perusahaan (Jumlah Karyawan)</label>
-<<<<<<< HEAD
               <select
                 className="input"
                 value={companySize}
@@ -514,29 +441,11 @@ export default function CompanyProfileManagerPage() {
                   </option>
                 ))}
               </select>
-=======
-              <input
-                list="company-size-options"
-                className="input"
-                placeholder="Contoh: 50 karyawan atau 11 - 50 karyawan"
-                value={companySize}
-                onChange={(e) => setCompanySize(e.target.value)}
-              />
-              <datalist id="company-size-options">
-                <option value="1 - 10 karyawan" />
-                <option value="11 - 50 karyawan" />
-                <option value="51 - 200 karyawan" />
-                <option value="201 - 500 karyawan" />
-                <option value="501 - 1.000 karyawan" />
-                <option value="Lebih dari 1.000 karyawan" />
-              </datalist>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
             </div>
             <div>
               <label className="label">No. Telepon Kantor</label>
               <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
-<<<<<<< HEAD
 
             {/* NPWP PERUSAHAAN (15-16 DIGIT) */}
             <div>
@@ -666,46 +575,6 @@ export default function CompanyProfileManagerPage() {
             </div>
 
             <div className="sm:col-span-2">
-=======
-            <div>
-              <label className="label">
-                NPWP Perusahaan <RequiredStar />
-              </label>
-              <input
-                className="input"
-                placeholder="00.000.000.0-000.000"
-                value={npwp}
-                onChange={(e) => setNpwp(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="label">
-                NIB (Nomor Induk Berusaha) <RequiredStar />
-              </label>
-              <input
-                className="input"
-                placeholder="13 digit NIB"
-                value={nib}
-                onChange={(e) => setNib(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="label">
-                Provinsi Kantor (Database) <RequiredStar />
-              </label>
-              <select className="input" value={provinceId} onChange={(e) => setProvinceId(e.target.value)} required>
-                <option value="">-- Pilih Provinsi --</option>
-                {provinces.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
               <label className="label">Website Perusahaan</label>
               <input
                 type="url"
@@ -717,22 +586,15 @@ export default function CompanyProfileManagerPage() {
             </div>
           </div>
 
-<<<<<<< HEAD
           <RegionSelect value={region} onChange={setRegion} />
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <div>
             <label className="label">
               Alamat Detail Kantor <RequiredStar />
             </label>
             <input
               className="input"
-<<<<<<< HEAD
               placeholder="Nama gedung, nomor jalan, RT/RW, kode pos..."
-=======
-              placeholder="Nama gedung, nomor jalan, kelurahan, kecamatan, kode pos..."
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
               value={detailAddress}
               onChange={(e) => setDetailAddress(e.target.value)}
               required

@@ -15,11 +15,7 @@ import {
 } from 'lucide-react';
 import { api, errMsg, FILE_BASE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-<<<<<<< HEAD
 import { dateID, joinRegion, salary } from '@/lib/format';
-=======
-import { dateID, salary } from '@/lib/format';
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import { MyApplication, Recruitment } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 
@@ -168,13 +164,9 @@ export default function JobDetailPage() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" />
             <div>
               <p className="text-xs font-semibold uppercase text-slate-400">Lokasi Penempatan</p>
-<<<<<<< HEAD
               <p className="font-semibold text-slate-800">
                 {joinRegion([job.village_name, job.district_name, job.regency_name, job.province_name])}
               </p>
-=======
-              <p className="font-semibold text-slate-800">{job.province_name}</p>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
               <p className="text-xs text-slate-600">{job.detail_address}</p>
             </div>
           </div>

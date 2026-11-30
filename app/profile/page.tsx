@@ -2,10 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-<<<<<<< HEAD
   AlertTriangle,
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   Award,
   Briefcase,
   Camera,
@@ -21,18 +18,11 @@ import {
   Trash2,
   Upload,
   User,
-<<<<<<< HEAD
   X,
 } from 'lucide-react';
 import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
 import { dateID } from '@/lib/format';
 import { FullCandidateData, RegionItem } from '@/lib/types';
-=======
-} from 'lucide-react';
-import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
-import { dateID } from '@/lib/format';
-import { FullCandidateData, MasterItem } from '@/lib/types';
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import RoleGuard from '@/components/RoleGuard';
 
 interface AdditionalEducation {
@@ -53,7 +43,6 @@ interface CertificationItem {
   pendingFile?: File | null;
 }
 
-<<<<<<< HEAD
 interface PortfolioItem {
   id: string;
   title: string;
@@ -69,8 +58,6 @@ interface ExtraSocialItem {
   url: string;
 }
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 interface NewExperienceItem {
   id: string;
   jobTitle: string;
@@ -82,7 +69,6 @@ interface NewExperienceItem {
   description: string;
 }
 
-<<<<<<< HEAD
 interface ConfirmDialogState {
   open: boolean;
   title: string;
@@ -90,8 +76,6 @@ interface ConfirmDialogState {
   onConfirm: (() => void) | null;
 }
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 const createEmptyCert = (): CertificationItem => ({
   id: crypto.randomUUID(),
   name: '',
@@ -100,7 +84,6 @@ const createEmptyCert = (): CertificationItem => ({
   pendingFile: null,
 });
 
-<<<<<<< HEAD
 const createEmptyPortfolio = (): PortfolioItem => ({
   id: crypto.randomUUID(),
   title: '',
@@ -108,8 +91,6 @@ const createEmptyPortfolio = (): PortfolioItem => ({
   pendingFile: null,
 });
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 const createEmptyExp = (): NewExperienceItem => ({
   id: crypto.randomUUID(),
   jobTitle: '',
@@ -121,29 +102,21 @@ const createEmptyExp = (): NewExperienceItem => ({
   description: '',
 });
 
-<<<<<<< HEAD
 const PRIMARY_SOCIAL_KEYS = ['linkedin', 'github', 'instagram', 'x', 'twitter', 'tiktok'];
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 function CandidateProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
 
   const [data, setData] = useState<FullCandidateData | null>(null);
-<<<<<<< HEAD
   const [provinces, setProvinces] = useState<RegionItem[]>([]);
-=======
-  const [provinces, setProvinces] = useState<MasterItem[]>([]);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingCv, setUploadingCv] = useState(false);
   const [deletingCv, setDeletingCv] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
-<<<<<<< HEAD
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -160,12 +133,6 @@ function CandidateProfileContent() {
     onConfirm: null,
   });
 
-=======
-  const [deletingPortfolioFile, setDeletingPortfolioFile] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [error, setError] = useState('');
-
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   // Foto Profil
   const [photoPath, setPhotoPath] = useState('');
 
@@ -195,7 +162,6 @@ function CandidateProfileContent() {
   // 5. Sertifikasi & Pelatihan
   const [certList, setCertList] = useState<CertificationItem[]>([createEmptyCert()]);
 
-<<<<<<< HEAD
   // 6. Portfolio (Repeater: Judul + Link + Upload PDF)
   const [portfolioList, setPortfolioList] = useState<PortfolioItem[]>([createEmptyPortfolio()]);
 
@@ -217,20 +183,6 @@ function CandidateProfileContent() {
     setConfirmDialog({ open: false, title: '', message: '', onConfirm: null });
   };
 
-=======
-  // 6. Portfolio (Link + Upload PDF)
-  const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [portfolioFileUrl, setPortfolioFileUrl] = useState('');
-  const [portfolioFileName, setPortfolioFileName] = useState('');
-  const [pendingPortfolioFile, setPendingPortfolioFile] = useState<File | null>(null);
-
-  // 7. Media Sosial
-  const [linkedinUrl, setLinkedinUrl] = useState('');
-  const [socialMediaUrl, setSocialMediaUrl] = useState('');
-
-  const RequiredStar = () => <span className="ml-0.5 font-bold text-red-600">*</span>;
-
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const hydrate = (d: FullCandidateData) => {
     setData(d);
     const prof = d.profile as any;
@@ -290,7 +242,6 @@ function CandidateProfileContent() {
 
     setSkills(d.profile.skills ?? '');
 
-<<<<<<< HEAD
     // Portfolio (Repeater + fallback data lama)
     let loadedPortfolios: PortfolioItem[] = [];
     if (Array.isArray(prof.portfolio_items)) {
@@ -392,27 +343,12 @@ function CandidateProfileContent() {
     }
 
     setExtraSocials(loadedExtras);
-=======
-    // Portfolio (Link & File PDF)
-    setPortfolioUrl(d.profile.portfolio_url ?? '');
-    const savedPortFile = prof.portfolio_path ?? prof.portfolio_file_url ?? '';
-    setPortfolioFileUrl(savedPortFile);
-    setPortfolioFileName(prof.portfolio_file_name ?? (savedPortFile ? savedPortFile.split('/').pop() : ''));
-
-    // Media Sosial
-    setLinkedinUrl(d.profile.linkedin_url ?? '');
-    setSocialMediaUrl(prof.social_media_url ?? '');
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   };
 
   useEffect(() => {
     Promise.all([
       api<{ data: FullCandidateData }>('/candidate/profile'),
-<<<<<<< HEAD
       api<{ data: RegionItem[] }>('/master/provinces'),
-=======
-      api<{ data: MasterItem[] }>('/master/provinces'),
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     ])
       .then(([pRes, provRes]) => {
         hydrate(pRes.data);
@@ -442,7 +378,6 @@ function CandidateProfileContent() {
     }
   };
 
-<<<<<<< HEAD
   const handleDeletePhoto = () => {
     openConfirm('Hapus Foto Profil', 'Apakah kamu yakin ingin menghapus foto profil saat ini?', async () => {
       closeConfirm();
@@ -462,25 +397,6 @@ function CandidateProfileContent() {
         setDeletingPhoto(false);
       }
     });
-=======
-  const handleDeletePhoto = async () => {
-    if (!confirm('Hapus foto profil saat ini?')) return;
-    setDeletingPhoto(true);
-    setError('');
-    setMsg('');
-    try {
-      const res = await api<{ data?: FullCandidateData }>('/candidate/photo', {
-        method: 'DELETE',
-      });
-      if (res.data) hydrate(res.data);
-      else setPhotoPath('');
-      setMsg('Foto profil berhasil dihapus!');
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setDeletingPhoto(false);
-    }
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   };
 
   // --- REPEATER PENDIDIKAN ---
@@ -537,18 +453,12 @@ function CandidateProfileContent() {
     setCertList((prev) => (prev.length > 1 ? prev.filter((item) => item.id !== id) : [createEmptyCert()]));
   };
 
-<<<<<<< HEAD
   const handleRemoveCertFile = (cert: CertificationItem) => {
-=======
-  // Hapus file sertifikat saja (tanpa menghapus data teks sertifikat)
-  const handleRemoveCertFile = async (cert: CertificationItem) => {
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     if (cert.pendingFile) {
       updateCertRow(cert.id, 'pendingFile', null);
       return;
     }
     if (!cert.fileUrl) return;
-<<<<<<< HEAD
 
     openConfirm('Hapus File Sertifikat', 'Apakah kamu yakin ingin menghapus file sertifikat ini?', async () => {
       closeConfirm();
@@ -623,55 +533,6 @@ function CandidateProfileContent() {
 
   const removeExtraSocialRow = (id: string) => {
     setExtraSocials((prev) => prev.filter((item) => item.id !== id));
-=======
-    if (!confirm('Hapus file sertifikat ini?')) return;
-
-    try {
-      await api('/candidate/certificates/file', {
-        method: 'DELETE',
-        body: { fileUrl: cert.fileUrl },
-      });
-    } catch {
-      // Tetap bersihkan state di UI jika file fisik sudah tidak ada
-    }
-
-    setCertList((prev) =>
-      prev.map((item) =>
-        item.id === cert.id ? { ...item, fileUrl: undefined, fileName: undefined, pendingFile: null } : item
-      )
-    );
-    setMsg('File sertifikat berhasil dihapus. Klik Simpan Profil untuk memperbarui data.');
-  };
-
-  // Hapus file PDF portfolio saja
-  const handleRemovePortfolioFile = async () => {
-    if (pendingPortfolioFile) {
-      setPendingPortfolioFile(null);
-      return;
-    }
-    if (!portfolioFileUrl) return;
-    if (!confirm('Hapus file PDF portfolio yang tersimpan?')) return;
-
-    setDeletingPortfolioFile(true);
-    setError('');
-    setMsg('');
-    try {
-      const res = await api<{ data?: FullCandidateData }>('/candidate/portfolio', {
-        method: 'DELETE',
-      });
-      if (res.data) {
-        hydrate(res.data);
-      } else {
-        setPortfolioFileUrl('');
-        setPortfolioFileName('');
-      }
-      setMsg('File PDF portfolio berhasil dihapus!');
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setDeletingPortfolioFile(false);
-    }
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   };
 
   // --- SIMPAN SEMUA DATA PROFIL ---
@@ -707,7 +568,6 @@ function CandidateProfileContent() {
         });
       }
 
-<<<<<<< HEAD
       // 2. Proses portfolio & upload PDF jika ada
       const processedPortfolios: PortfolioItem[] = [];
       for (const port of portfolioList) {
@@ -768,22 +628,6 @@ function CandidateProfileContent() {
         validExtraSocials[0]?.url ||
         null;
 
-=======
-      // 2. Upload file PDF portfolio jika ada yang baru dipilih
-      let finalPortfolioFileUrl = portfolioFileUrl;
-      let finalPortfolioFileName = portfolioFileName;
-      if (pendingPortfolioFile) {
-        const fd = new FormData();
-        fd.append('portfolio', pendingPortfolioFile);
-        const uploadRes = await apiUpload<{ url?: string; file_path?: string; portfolio_path?: string }>(
-          '/candidate/portfolio',
-          fd
-        );
-        finalPortfolioFileUrl = uploadRes.url ?? uploadRes.file_path ?? uploadRes.portfolio_path ?? '';
-        finalPortfolioFileName = pendingPortfolioFile.name;
-      }
-
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       const validExtraEdus = extraEducations.filter((edu) => edu.educationLevel || edu.institution.trim());
 
       const formattedCertificationsText = processedCerts
@@ -797,11 +641,7 @@ function CandidateProfileContent() {
           phone: phone || null,
           gender: gender || null,
           birthDate: birthDate || null,
-<<<<<<< HEAD
           provinceId: provinceId || null,
-=======
-          provinceId: provinceId ? Number(provinceId) : null,
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           address: address || null,
           headline: headline || null,
           summary: summary || null,
@@ -813,7 +653,6 @@ function CandidateProfileContent() {
           certifications: formattedCertificationsText || null,
           certificationItems: processedCerts,
           skills: skills || null,
-<<<<<<< HEAD
           portfolioUrl: primaryPortfolioUrl,
           portfolioPath: primaryPortfolioFile?.fileUrl || null,
           portfolioFileName: primaryPortfolioFile?.fileName || null,
@@ -825,13 +664,6 @@ function CandidateProfileContent() {
           tiktokUrl: tiktokUrl.trim() || null,
           socialMediaUrl: primaryOtherSocial,
           socialMediaItems,
-=======
-          portfolioUrl: portfolioUrl || null,
-          portfolioPath: finalPortfolioFileUrl || null,
-          portfolioFileName: finalPortfolioFileName || null,
-          linkedinUrl: linkedinUrl || null,
-          socialMediaUrl: socialMediaUrl || null,
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         },
       });
 
@@ -855,7 +687,6 @@ function CandidateProfileContent() {
       }
 
       hydrate(latestRes.data);
-<<<<<<< HEAD
       setNewExperiences([createEmptyExp()]);
       setMsg('Semua data profil kandidat berhasil disimpan!');
       setSuccessModal({
@@ -868,14 +699,6 @@ function CandidateProfileContent() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (returnTo) {
         setTimeout(() => router.push(returnTo), 1400);
-=======
-      setPendingPortfolioFile(null);
-      setNewExperiences([createEmptyExp()]);
-      setMsg('Semua data profil kandidat berhasil disimpan!');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (returnTo) {
-        setTimeout(() => router.push(returnTo), 800);
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       }
     } catch (e) {
       setError(errMsg(e));
@@ -904,7 +727,6 @@ function CandidateProfileContent() {
     }
   };
 
-<<<<<<< HEAD
   const handleDeleteCv = () => {
     openConfirm('Hapus File CV', 'Apakah kamu yakin ingin menghapus file CV yang tersimpan?', async () => {
       closeConfirm();
@@ -927,28 +749,6 @@ function CandidateProfileContent() {
         setDeletingCv(false);
       }
     });
-=======
-  const handleDeleteCv = async () => {
-    if (!confirm('Hapus file CV yang tersimpan?')) return;
-    setDeletingCv(true);
-    setError('');
-    setMsg('');
-    try {
-      const res = await api<{ data?: FullCandidateData }>('/candidate/cv', {
-        method: 'DELETE',
-      });
-      if (res.data) {
-        hydrate(res.data);
-      } else if (data) {
-        setData({ ...data, profile: { ...data.profile, cv_path: null as any } });
-      }
-      setMsg('File CV berhasil dihapus!');
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setDeletingCv(false);
-    }
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   };
 
   if (loading) {
@@ -957,7 +757,6 @@ function CandidateProfileContent() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-10">
-<<<<<<< HEAD
       {/* CUSTOM POP-UP MODAL: PROFIL BERHASIL DISIMPAN */}
       {successModal.open && (
         <div
@@ -1035,8 +834,6 @@ function CandidateProfileContent() {
         </div>
       )}
 
-=======
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       {/* HEADER & PROGRESS BAR CLEAN */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1173,13 +970,9 @@ function CandidateProfileContent() {
         <div className="card space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <User className="h-5 w-5 text-brand-blue" />
-<<<<<<< HEAD
             <h2 className="text-base font-bold text-brand-dark">
               1. Biodata & Ringkasan Diri <RequiredStar />
             </h2>
-=======
-            <h2 className="text-base font-bold text-brand-dark">1. Biodata & Ringkasan Diri</h2>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1282,13 +1075,9 @@ function CandidateProfileContent() {
         <div className="card space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <GraduationCap className="h-5 w-5 text-brand-blue" />
-<<<<<<< HEAD
             <h2 className="text-base font-bold text-brand-dark">
               2. Riwayat Pendidikan <RequiredStar />
             </h2>
-=======
-            <h2 className="text-base font-bold text-brand-dark">2. Riwayat Pendidikan</h2>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           </div>
 
           {/* BLOK PENDIDIKAN 1 (UTAMA) */}
@@ -1699,13 +1488,8 @@ function CandidateProfileContent() {
           </div>
         </div>
 
-<<<<<<< HEAD
         {/* 6. PORTFOLIO (REPEATER: BISA TAMBAH BANYAK LINK & UPLOAD PDF) */}
         <div className="card space-y-5">
-=======
-        {/* 6. PORTFOLIO (BISA LINK & UPLOAD PDF) */}
-        <div className="card space-y-4">
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <FolderKanban className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
@@ -1713,7 +1497,6 @@ function CandidateProfileContent() {
             </h2>
           </div>
 
-<<<<<<< HEAD
           {portfolioList.map((port, index) => (
             <div
               key={port.id}
@@ -1765,37 +1548,11 @@ function CandidateProfileContent() {
                       : port.fileName
                         ? `Terunggah: ${port.fileName} (Klik untuk ubah)`
                         : 'Upload Dokumen Portfolio (PDF - Opsional)'}
-=======
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label">Link Website / Portfolio</label>
-              <input
-                type="url"
-                className="input"
-                placeholder="https://portfolio-kamu.com"
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="label">Upload Dokumen Portfolio (PDF)</label>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 hover:border-brand-blue">
-                  <Upload className="h-4 w-4 shrink-0 text-brand-blue" />
-                  <span className="truncate">
-                    {pendingPortfolioFile
-                      ? pendingPortfolioFile.name
-                      : portfolioFileName
-                        ? `Terunggah: ${portfolioFileName} (Klik untuk ubah)`
-                        : 'Pilih File PDF Portfolio (maks. 5MB)'}
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                   </span>
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
                     className="hidden"
-<<<<<<< HEAD
                     onChange={(e) => updatePortfolioRow(port.id, 'pendingFile', e.target.files?.[0] ?? null)}
                   />
                 </label>
@@ -1838,42 +1595,6 @@ function CandidateProfileContent() {
 
         {/* 7. MEDIA SOSIAL (5 INPUT UTAMA 1-1 + TAMBAHKAN LAINNYA) */}
         <div className="card space-y-5">
-=======
-                    onChange={(e) => setPendingPortfolioFile(e.target.files?.[0] ?? null)}
-                    disabled={deletingPortfolioFile}
-                  />
-                </label>
-
-                {(pendingPortfolioFile || portfolioFileUrl) && (
-                  <button
-                    type="button"
-                    onClick={handleRemovePortfolioFile}
-                    disabled={deletingPortfolioFile}
-                    className="btn-danger shrink-0 px-2.5 py-2.5 text-xs"
-                    title="Hapus File PDF Portfolio"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              {portfolioFileUrl && !pendingPortfolioFile && (
-                <a
-                  href={portfolioFileUrl.startsWith('http') ? portfolioFileUrl : `${FILE_BASE}${portfolioFileUrl}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> Lihat PDF Portfolio
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 7. MEDIA SOSIAL */}
-        <div className="card space-y-4">
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Globe className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
@@ -1893,7 +1614,6 @@ function CandidateProfileContent() {
               />
             </div>
             <div>
-<<<<<<< HEAD
               <label className="label">Link GitHub</label>
               <input
                 type="url"
@@ -1979,17 +1699,6 @@ function CandidateProfileContent() {
             >
               <Plus className="h-3.5 w-3.5" /> Tambahkan Lainnya
             </button>
-=======
-              <label className="label">Link Sosial Media (Instagram / GitHub / Lainnya)</label>
-              <input
-                type="url"
-                className="input"
-                placeholder="https://instagram.com/username atau GitHub"
-                value={socialMediaUrl}
-                onChange={(e) => setSocialMediaUrl(e.target.value)}
-              />
-            </div>
->>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           </div>
         </div>
 
