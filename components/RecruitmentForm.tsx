@@ -1,16 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+<<<<<<< HEAD
 import { Building2, Check, EyeOff } from 'lucide-react';
 import { api, errMsg } from '@/lib/api';
 import { Company, MasterItem, Recruitment, RecruitmentStatus } from '@/lib/types';
 import RegionSelect, { RegionValue } from '@/components/RegionSelect';
+=======
+import { Check, EyeOff } from 'lucide-react';
+import { api, errMsg } from '@/lib/api';
+import { Company, MasterItem, Recruitment, RecruitmentStatus } from '@/lib/types';
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
 export default function RecruitmentForm({ initial }: { initial?: Recruitment }) {
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [categories, setCategories] = useState<MasterItem[]>([]);
   const [types, setTypes] = useState<MasterItem[]>([]);
+<<<<<<< HEAD
+=======
+  const [provinces, setProvinces] = useState<MasterItem[]>([]);
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [benefitsList, setBenefitsList] = useState<MasterItem[]>([]);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -21,12 +31,16 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
   const [employmentTypeId, setEmploymentTypeId] = useState<string>(
     initial ? String(initial.employment_type_id) : ''
   );
+<<<<<<< HEAD
   const [region, setRegion] = useState<RegionValue>({
     provinceId: initial?.province_id ? String(initial.province_id) : '',
     regencyId: initial?.regency_id ?? '',
     districtId: initial?.district_id ?? '',
     villageId: initial?.village_id ?? '',
   });
+=======
+  const [provinceId, setProvinceId] = useState<string>(initial ? String(initial.province_id) : '');
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [title, setTitle] = useState(initial?.title ?? '');
   const [detailAddress, setDetailAddress] = useState(initial?.detail_address ?? '');
   const [minExperience, setMinExperience] = useState(initial?.min_experience ?? '');
@@ -45,14 +59,21 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+<<<<<<< HEAD
   const RequiredStar = () => <span className="ml-0.5 font-bold text-red-600">*</span>;
 
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   useEffect(() => {
     Promise.all([
       api<{ data: Company[] }>('/companies/my'),
       api<{
         categories: MasterItem[];
         employmentTypes: MasterItem[];
+<<<<<<< HEAD
+=======
+        provinces: MasterItem[];
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         benefits?: MasterItem[];
       }>('/master/all'),
     ])
@@ -60,10 +81,15 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         setCompanies(compRes.data);
         setCategories(masterRes.categories);
         setTypes(masterRes.employmentTypes);
+<<<<<<< HEAD
+=======
+        setProvinces(masterRes.provinces);
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         setBenefitsList(masterRes.benefits ?? []);
 
         if (!initial) {
           if (compRes.data.length > 0) {
+<<<<<<< HEAD
             const c0 = compRes.data[0];
             setCompanyId(String(c0.id));
             setRegion({
@@ -76,14 +102,28 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
           }
           if (masterRes.categories.length > 0) setCategoryId(String(masterRes.categories[0].id));
           if (masterRes.employmentTypes.length > 0) setEmploymentTypeId(String(masterRes.employmentTypes[0].id));
+=======
+            setCompanyId(String(compRes.data[0].id));
+            if (compRes.data[0].province_id) setProvinceId(String(compRes.data[0].province_id));
+            if (compRes.data[0].detail_address) setDetailAddress(compRes.data[0].detail_address);
+          }
+          if (masterRes.categories.length > 0) setCategoryId(String(masterRes.categories[0].id));
+          if (masterRes.employmentTypes.length > 0) setEmploymentTypeId(String(masterRes.employmentTypes[0].id));
+          if (masterRes.provinces.length > 0 && !compRes.data[0]?.province_id) {
+            setProvinceId(String(masterRes.provinces[0].id));
+          }
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         }
       })
       .catch((e) => setError(errMsg(e)));
   }, [initial]);
 
+<<<<<<< HEAD
   const activeCompany =
     companies.find((c) => String(c.id) === companyId) ?? (companies.length > 0 ? companies[0] : null);
 
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const toggleBenefit = (id: number) => {
     setSelectedBenefits((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
@@ -93,6 +133,7 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
     setSaving(true);
     setError('');
     try {
+<<<<<<< HEAD
       const resolvedCompanyId = companyId ? Number(companyId) : activeCompany?.id;
       if (!resolvedCompanyId) {
         throw new Error('Data perusahaan belum ditemukan. Lengkapi profil perusahaan terlebih dahulu.');
@@ -106,6 +147,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         regencyId: region.regencyId,
         districtId: region.districtId,
         villageId: region.villageId || null,
+=======
+      const payload = {
+        companyId: Number(companyId),
+        categoryId: Number(categoryId),
+        employmentTypeId: Number(employmentTypeId),
+        provinceId: Number(provinceId),
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         title,
         detailAddress,
         minExperience: minExperience || null,
@@ -120,7 +168,11 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         requirements,
       };
       if (initial) {
+<<<<<<< HEAD
         await api(`/recruitments/${initial.id}`, { method: 'PATCH', body: payload });
+=======
+        await api(`/recruitments/${encodeURIComponent(initial.slug)}`, { method: 'PATCH', body: payload });
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       } else {
         await api('/recruitments', { method: 'POST', body: payload });
       }
@@ -138,6 +190,7 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
+<<<<<<< HEAD
           <label className="label">
             Perusahaan <RequiredStar />
           </label>
@@ -168,6 +221,21 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
           <label className="label">
             Judul Posisi / Lowongan <RequiredStar />
           </label>
+=======
+          <label className="label">Perusahaan / Aplikasi Terhubung *</label>
+          <select className="input" value={companyId} onChange={(e) => setCompanyId(e.target.value)} required>
+            <option value="">-- Pilih Perusahaan --</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.subscription_plan.toUpperCase()})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="label">Judul Posisi / Lowongan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <input
             className="input"
             placeholder="Contoh: Frontend Developer React / Next.js"
@@ -180,9 +248,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
+<<<<<<< HEAD
           <label className="label">
             Bidang Posisi <RequiredStar />
           </label>
+=======
+          <label className="label">Bidang Posisi *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
             <option value="">-- Pilih Bidang --</option>
             {categories.map((c) => (
@@ -194,9 +266,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         </div>
 
         <div>
+<<<<<<< HEAD
           <label className="label">
             Tipe Pekerjaan <RequiredStar />
           </label>
+=======
+          <label className="label">Tipe Pekerjaan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <select
             className="input"
             value={employmentTypeId}
@@ -213,9 +289,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         </div>
 
         <div>
+<<<<<<< HEAD
           <label className="label">
             Pengalaman Minimal <RequiredStar />
           </label>
+=======
+          <label className="label">Pengalaman Minimal *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <input
             list="min-exp-options"
             className="input"
@@ -235,9 +315,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         </div>
 
         <div>
+<<<<<<< HEAD
           <label className="label">
             Status Lowongan <RequiredStar />
           </label>
+=======
+          <label className="label">Status Lowongan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <select className="input" value={status} onChange={(e) => setStatus(e.target.value as RecruitmentStatus)}>
             <option value="open">Dibuka (Publik)</option>
             <option value="draft">Draft</option>
@@ -246,6 +330,7 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         </div>
       </div>
 
+<<<<<<< HEAD
       <div className="space-y-4">
         <RegionSelect value={region} onChange={setRegion} />
 
@@ -253,6 +338,23 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
           <label className="label">
             Alamat Detail Penempatan <RequiredStar />
           </label>
+=======
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Lokasi Provinsi *</label>
+          <select className="input" value={provinceId} onChange={(e) => setProvinceId(e.target.value)} required>
+            <option value="">-- Pilih Provinsi --</option>
+            {provinces.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="label">Alamat Detail Penempatan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           <input
             className="input"
             placeholder="Contoh: Jl. Sudirman Kav. 21, Jakarta Selatan"
@@ -283,6 +385,7 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
 
         <div className="grid gap-4 sm:grid-cols-4">
           <div>
+<<<<<<< HEAD
             <label className="label">
               Tanggal Dibuka <RequiredStar />
             </label>
@@ -292,6 +395,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
             <label className="label">
               Tanggal Ditutup <RequiredStar />
             </label>
+=======
+            <label className="label">Tanggal Dibuka *</label>
+            <input type="date" className="input" value={openedAt} onChange={(e) => setOpenedAt(e.target.value)} required />
+          </div>
+          <div>
+            <label className="label">Tanggal Ditutup *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
             <input type="date" className="input" value={closedAt} onChange={(e) => setClosedAt(e.target.value)} required />
           </div>
           <div>
@@ -349,9 +459,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
       )}
 
       <div>
+<<<<<<< HEAD
         <label className="label">
           Deskripsi Pekerjaan <RequiredStar />
         </label>
+=======
+        <label className="label">Deskripsi Pekerjaan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         <textarea
           rows={4}
           className="input"
@@ -363,9 +477,13 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
       </div>
 
       <div>
+<<<<<<< HEAD
         <label className="label">
           Kualifikasi / Persyaratan <RequiredStar />
         </label>
+=======
+        <label className="label">Kualifikasi / Persyaratan *</label>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         <textarea
           rows={4}
           className="input"

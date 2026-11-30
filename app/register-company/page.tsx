@@ -1,4 +1,5 @@
 'use client';
+<<<<<<< HEAD
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,10 +29,23 @@ function formatNpwpInput(raw: string): string {
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+=======
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Building2 } from 'lucide-react';
+import { api, errMsg } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { MasterItem } from '@/lib/types';
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
 export default function RegisterCompanyPage() {
   const router = useRouter();
   const { registerCompany } = useAuth();
+<<<<<<< HEAD
+=======
+  const [provinces, setProvinces] = useState<MasterItem[]>([]);
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -40,9 +54,13 @@ export default function RegisterCompanyPage() {
   const [industry, setIndustry] = useState('');
   const [npwp, setNpwp] = useState('');
   const [nib, setNib] = useState('');
+<<<<<<< HEAD
   const [npwpFile, setNpwpFile] = useState<File | null>(null);
   const [nibFile, setNibFile] = useState<File | null>(null);
   const [region, setRegion] = useState<RegionValue>(emptyRegion);
+=======
+  const [provinceId, setProvinceId] = useState('');
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [detailAddress, setDetailAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
@@ -51,6 +69,7 @@ export default function RegisterCompanyPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+<<<<<<< HEAD
   const RequiredStar = () => <span className="ml-0.5 font-bold text-red-600">*</span>;
 
   const handleNpwpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,6 +121,18 @@ export default function RegisterCompanyPage() {
     }
 
     setLoading(true);
+=======
+  useEffect(() => {
+    api<{ data: MasterItem[] }>('/master/provinces')
+      .then((r) => setProvinces(r.data))
+      .catch(() => {});
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     try {
       await registerCompany({
         name,
@@ -109,16 +140,23 @@ export default function RegisterCompanyPage() {
         password,
         companyName,
         industry: industry || undefined,
+<<<<<<< HEAD
         npwp,
         nib,
         provinceId: region.provinceId || undefined,
         regencyId: region.regencyId || undefined,
         districtId: region.districtId || undefined,
         villageId: region.villageId || undefined,
+=======
+        npwp: npwp || undefined,
+        nib: nib || undefined,
+        provinceId: provinceId ? Number(provinceId) : undefined,
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         detailAddress: detailAddress || undefined,
         phone: phone || undefined,
         website: website || undefined,
         description: description || undefined,
+<<<<<<< HEAD
       } as any);
 
       if (npwpFile || nibFile) {
@@ -131,6 +169,9 @@ export default function RegisterCompanyPage() {
         });
       }
 
+=======
+      });
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       router.push('/dashboard');
     } catch (e) {
       setError(errMsg(e));
@@ -139,15 +180,22 @@ export default function RegisterCompanyPage() {
     }
   };
 
+<<<<<<< HEAD
   const npwpDigitCount = npwp.replace(/\D/g, '').length;
 
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <div className="card">
         <h1 className="text-xl font-extrabold text-brand-dark">Pendaftaran Akun Perusahaan</h1>
         <p className="mt-1 text-xs text-slate-500">
+<<<<<<< HEAD
           Lengkapi identitas perusahaan beserta NPWP dan NIB untuk mulai membuka lowongan. Kolom bertanda{' '}
           <span className="font-bold text-red-600">*</span> wajib diisi.
+=======
+          Lengkapi identitas perusahaan beserta NPWP dan NIB untuk mulai membuka lowongan.
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         </p>
 
         {error && <div className="alert-error mt-4">{error}</div>}
@@ -155,6 +203,7 @@ export default function RegisterCompanyPage() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
+<<<<<<< HEAD
               <label className="label">
                 Nama PIC / HRD <RequiredStar />
               </label>
@@ -297,11 +346,40 @@ export default function RegisterCompanyPage() {
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
               />
+=======
+              <label className="label">Nama PIC / HRD *</label>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">Email Login Perusahaan *</label>
+              <input type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">Password (min. 8 karakter) *</label>
+              <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">Nama Perusahaan (PT / CV) *</label>
+              <input className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">NPWP Perusahaan</label>
+              <input className="input" placeholder="00.000.000.0-000.000" value={npwp} onChange={(e) => setNpwp(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">NIB (Nomor Induk Berusaha)</label>
+              <input className="input" placeholder="13 digit NIB" value={nib} onChange={(e) => setNib(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Bidang Industri</label>
+              <input className="input" placeholder="Teknologi / Manufaktur / Jasa" value={industry} onChange={(e) => setIndustry(e.target.value)} />
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
             </div>
             <div>
               <label className="label">No. Telepon Perusahaan</label>
               <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
+<<<<<<< HEAD
             <div className="sm:col-span-2">
               <label className="label">Website Perusahaan</label>
               <input
@@ -329,6 +407,28 @@ export default function RegisterCompanyPage() {
               onChange={(e) => setDetailAddress(e.target.value)}
               required
             />
+=======
+            <div>
+              <label className="label">Lokasi Provinsi</label>
+              <select className="input" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
+                <option value="">-- Pilih Provinsi --</option>
+                {provinces.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Website Perusahaan</label>
+              <input type="url" className="input" placeholder="https://perusahaan.co.id" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <label className="label">Alamat Detail Kantor</label>
+            <input className="input" placeholder="Nama gedung, jalan, kecamatan..." value={detailAddress} onChange={(e) => setDetailAddress(e.target.value)} />
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
           </div>
 
           <div>
@@ -351,4 +451,8 @@ export default function RegisterCompanyPage() {
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be

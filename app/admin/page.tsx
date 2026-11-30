@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { api, errMsg, FILE_BASE, qs } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+<<<<<<< HEAD
 import { dateID, planBadge, joinRegion, titleCaseRegion } from '@/lib/format';
+=======
+import { dateID, planBadge } from '@/lib/format';
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import { Company, Meta } from '@/lib/types';
 import Pagination from '@/components/Pagination';
 import StatusBadge from '@/components/StatusBadge';
@@ -348,7 +352,11 @@ export default function AdminPortalPage() {
                           <p className="text-xs text-slate-500">NPWP: {c.npwp || '-'} · NIB: {c.nib || '-'}</p>
                         </td>
                         <td className="td text-xs">
+<<<<<<< HEAD
                           <p className="font-medium text-slate-700">{joinRegion([c.regency_name, c.province_name]) || 'Lokasi belum diisi'}</p>
+=======
+                          <p className="font-medium text-slate-700">{c.province_name || 'Provinsi belum diisi'}</p>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                           <p className="text-slate-500">PIC: {c.pic_emails || '-'}</p>
                         </td>
                         <td className="td">
@@ -407,7 +415,11 @@ export default function AdminPortalPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500">
+<<<<<<< HEAD
                         {cand.email} · {cand.phone || 'No HP -'} · {titleCaseRegion(cand.province_name) || 'Domisili -'}
+=======
+                        {cand.email} · {cand.phone || 'No HP -'} · {cand.province_name || 'Domisili -'}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                       </p>
                       <p className="mt-1 text-xs text-slate-700">
                         Pendidikan:{' '}

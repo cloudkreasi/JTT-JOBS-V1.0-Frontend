@@ -1,5 +1,9 @@
 'use client';
+<<<<<<< HEAD
 import { Suspense, useEffect, useState } from 'react';
+=======
+import { Suspense, useState } from 'react';
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Building2, LogIn, User } from 'lucide-react';
@@ -9,16 +13,25 @@ import { homeFor, useAuth } from '@/lib/auth';
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+<<<<<<< HEAD
   const tabParam = searchParams.get('tab') === 'company' ? 'company' : 'candidate';
   const redirect = searchParams.get('redirect');
 
   const { login } = useAuth();
   const [tab, setTab] = useState<'candidate' | 'company'>(tabParam);
+=======
+  const initialTab = searchParams.get('tab') === 'company' ? 'company' : 'candidate';
+  const redirect = searchParams.get('redirect');
+
+  const { login } = useAuth();
+  const [tab, setTab] = useState<'candidate' | 'company'>(initialTab);
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+<<<<<<< HEAD
   useEffect(() => {
     setTab(tabParam);
   }, [tabParam]);
@@ -36,6 +49,8 @@ function LoginContent() {
     router.replace(qs ? `/login?${qs}` : '/login', { scroll: false });
   };
 
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -61,7 +76,11 @@ function LoginContent() {
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
+<<<<<<< HEAD
             onClick={() => handleSelectTab('candidate')}
+=======
+            onClick={() => setTab('candidate')}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
             className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
               tab === 'candidate' ? 'bg-white text-brand-blue shadow-sm' : 'text-slate-600'
             }`}
@@ -70,7 +89,11 @@ function LoginContent() {
           </button>
           <button
             type="button"
+<<<<<<< HEAD
             onClick={() => handleSelectTab('company')}
+=======
+            onClick={() => setTab('company')}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
             className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
               tab === 'company' ? 'bg-white text-brand-blue shadow-sm' : 'text-slate-600'
             }`}
@@ -151,4 +174,8 @@ export default function LoginPage() {
       <LoginContent />
     </Suspense>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be

@@ -3,7 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Building2, Edit3, Eye, Plus, Trash2, Users } from 'lucide-react';
 import { api, errMsg, qs } from '@/lib/api';
+<<<<<<< HEAD
 import { dateID, titleCaseRegion } from '@/lib/format';
+=======
+import { dateID } from '@/lib/format';
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 import { Meta, Recruitment } from '@/lib/types';
 import Pagination from '@/components/Pagination';
 import RoleGuard from '@/components/RoleGuard';
@@ -39,10 +43,17 @@ export default function CompanyDashboardPage() {
     loadJobs(1);
   }, [loadJobs]);
 
+<<<<<<< HEAD
   const handleDelete = async (id: number) => {
     if (!confirm('Hapus lowongan ini beserta data lamarannya?')) return;
     try {
       await api(`/recruitments/${id}`, { method: 'DELETE' });
+=======
+  const handleDelete = async (slug: string) => {
+    if (!confirm('Hapus lowongan ini beserta data lamarannya?')) return;
+    try {
+      await api(`/recruitments/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       loadJobs(meta?.page ?? 1);
     } catch (e) {
       setError(errMsg(e));
@@ -112,14 +123,22 @@ export default function CompanyDashboardPage() {
                         <span className="rounded bg-brand-light px-2 py-0.5 text-xs font-semibold text-brand-blue">
                           {j.employment_type_name}
                         </span>
+<<<<<<< HEAD
                         <p className="mt-1 text-xs text-slate-500">{titleCaseRegion(j.province_name)}</p>
+=======
+                        <p className="mt-1 text-xs text-slate-500">{j.province_name}</p>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                       </td>
                       <td className="td text-xs text-slate-600">
                         {dateID(j.opened_at)} – {dateID(j.closed_at)}
                       </td>
                       <td className="td">
                         <Link
+<<<<<<< HEAD
                           href={`/dashboard/recruitments/${j.id}`}
+=======
+                          href={`/dashboard/recruitments/${j.slug}`}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                           className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-brand-blue hover:bg-blue-100"
                         >
                           <Users className="h-3.5 w-3.5" /> {j.applicants_count ?? 0} Pelamar
@@ -131,21 +150,33 @@ export default function CompanyDashboardPage() {
                       <td className="td text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <Link
+<<<<<<< HEAD
                             href={`/dashboard/recruitments/${j.id}`}
+=======
+                            href={`/dashboard/recruitments/${j.slug}`}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                             className="btn-outline px-2.5 py-1.5 text-xs"
                             title="Lihat Pelamar & Edit"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Link>
                           <Link
+<<<<<<< HEAD
                             href={`/dashboard/recruitments/${j.id}?edit=1`}
+=======
+                            href={`/dashboard/recruitments/${j.slug}?edit=1`}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                             className="btn-outline px-2.5 py-1.5 text-xs"
                             title="Edit Lowongan"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </Link>
                           <button
+<<<<<<< HEAD
                             onClick={() => handleDelete(j.id)}
+=======
+                            onClick={() => handleDelete(j.slug)}
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                             className="btn-danger px-2.5 py-1.5"
                             title="Hapus Lowongan"
                           >

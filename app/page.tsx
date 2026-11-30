@@ -23,9 +23,14 @@ import {
 import { api, errMsg, FILE_BASE, qs } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateID, salary } from "@/lib/format";
+<<<<<<< HEAD
 import { Company, MasterItem, Meta, RegionItem, Recruitment } from "@/lib/types";
 import Pagination from "@/components/Pagination";
 import LocationFilter from "@/components/LocationFilter";
+=======
+import { Company, MasterItem, Meta, Recruitment } from "@/lib/types";
+import Pagination from "@/components/Pagination";
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -36,13 +41,20 @@ export default function HomePage() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [categories, setCategories] = useState<MasterItem[]>([]);
   const [types, setTypes] = useState<MasterItem[]>([]);
+<<<<<<< HEAD
   const [provinces, setProvinces] = useState<RegionItem[]>([]);
+=======
+  const [provinces, setProvinces] = useState<MasterItem[]>([]);
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [employmentTypeId, setEmploymentTypeId] = useState("");
   const [provinceId, setProvinceId] = useState("");
+<<<<<<< HEAD
   const [regencyId, setRegencyId] = useState("");
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   const [page, setPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
@@ -52,7 +64,11 @@ export default function HomePage() {
     api<{
       categories: MasterItem[];
       employmentTypes: MasterItem[];
+<<<<<<< HEAD
       provinces: RegionItem[];
+=======
+      provinces: MasterItem[];
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
     }>("/master/all")
       .then((m) => {
         setCategories(m.categories);
@@ -108,7 +124,10 @@ export default function HomePage() {
               categoryId,
               employmentTypeId,
               provinceId,
+<<<<<<< HEAD
               regencyId,
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
               page: targetPage,
               limit: 9,
             }),
@@ -122,7 +141,11 @@ export default function HomePage() {
         setLoading(false);
       }
     },
+<<<<<<< HEAD
     [q, categoryId, employmentTypeId, provinceId, regencyId],
+=======
+    [q, categoryId, employmentTypeId, provinceId],
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
   );
 
   useEffect(() => {
@@ -174,7 +197,11 @@ export default function HomePage() {
   return (
     <div className="w-full bg-white text-slate-800">
       {/* 1. HERO SECTION BIRU-PUTIH CERAH */}
+<<<<<<< HEAD
      <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#DCEBFF] py-12 sm:py-16 lg:py-20">
+=======
+      <section className="relative w-full overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#DCEBFF] py-12 sm:py-16 lg:py-20">
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-sky-200/45 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 right-0 h-96 w-96 rounded-full bg-blue-200/45 blur-3xl" />
 
@@ -200,6 +227,7 @@ export default function HomePage() {
                 lamaran dalam hitungan menit.
               </p>
 
+<<<<<<< HEAD
               {/* Kotak Pencarian (Dikecilkan agar 1 baris) */}
               <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-2.5 shadow-xl shadow-blue-900/5">
                 <div className="flex flex-col gap-1.5 md:flex-row md:items-center">
@@ -207,12 +235,22 @@ export default function HomePage() {
                     <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <input
                       className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-2.5 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+=======
+              {/* Kotak Pencarian */}
+              <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-3 shadow-xl shadow-blue-900/5 sm:p-3.5">
+                <div className="grid gap-2.5 md:grid-cols-12">
+                  <div className="relative md:col-span-4">
+                    <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                       placeholder="Posisi, skill, perusahaan..."
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                     />
                   </div>
 
+<<<<<<< HEAD
                   <LocationFilter
                     provinces={provinces}
                     provinceId={provinceId}
@@ -224,6 +262,27 @@ export default function HomePage() {
                   <div className="min-w-0 flex-1">
                     <select
                       className="h-9 w-full truncate rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-xs text-slate-700 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+=======
+                  <div className="relative md:col-span-3">
+                    <MapPin className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <select
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+                      value={provinceId}
+                      onChange={(e) => setProvinceId(e.target.value)}
+                    >
+                      <option value="">Kota / lokasi kerja</option>
+                      {provinces.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-3">
+                    <select
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
                     >
@@ -236,6 +295,7 @@ export default function HomePage() {
                     </select>
                   </div>
 
+<<<<<<< HEAD
                   <button
                     type="button"
                     onClick={() => loadJobs(1)}
@@ -243,6 +303,17 @@ export default function HomePage() {
                   >
                     Cari Lowongan
                   </button>
+=======
+                  <div className="md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={() => loadJobs(1)}
+                      className="btn h-full w-full whitespace-nowrap px-4 py-2.5 text-sm"
+                    >
+                      Cari Lowongan
+                    </button>
+                  </div>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                 </div>
               </div>
 
@@ -321,8 +392,11 @@ export default function HomePage() {
                   </div>
                 </div>
 
+<<<<<<< HEAD
                 {/* Statistik Lowongan Aktif & Bidang Industri disembunyikan sementara */}
                 {/*
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
                   <div>
                     <p className="text-2xl font-extrabold text-brand-blue">
@@ -341,7 +415,10 @@ export default function HomePage() {
                     </p>
                   </div>
                 </div>
+<<<<<<< HEAD
                 */}
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
               </div>
             </div>
           </div>
@@ -363,7 +440,11 @@ export default function HomePage() {
             </div>
 
             <div className="flex items-center gap-2.5">
+<<<<<<< HEAD
               {(q || categoryId || employmentTypeId || provinceId || regencyId) && (
+=======
+              {(q || categoryId || employmentTypeId || provinceId) && (
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                 <button
                   className="btn-outline py-1.5 text-xs"
                   onClick={() => {
@@ -371,7 +452,10 @@ export default function HomePage() {
                     setCategoryId("");
                     setEmploymentTypeId("");
                     setProvinceId("");
+<<<<<<< HEAD
                     setRegencyId("");
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                   }}
                 >
                   <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" /> Reset
@@ -404,14 +488,21 @@ export default function HomePage() {
                 Coba ubah kata kunci pencarian atau reset filter lokasi dan
                 bidang pekerjaan.
               </p>
+<<<<<<< HEAD
               {(q || categoryId || employmentTypeId || provinceId || regencyId) && (
+=======
+              {(q || categoryId || employmentTypeId || provinceId) && (
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                 <button
                   onClick={() => {
                     setQ("");
                     setCategoryId("");
                     setEmploymentTypeId("");
                     setProvinceId("");
+<<<<<<< HEAD
                     setRegencyId("");
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                   }}
                   className="btn mt-5 text-xs"
                 >
@@ -487,11 +578,15 @@ export default function HomePage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-blue/70" />
+<<<<<<< HEAD
                             <span>
                               {job.regency_name
                                 ? `${job.regency_name}, ${job.province_name}`
                                 : job.province_name}
                             </span>
+=======
+                            <span>{job.province_name}</span>
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                           </div>
                           <div className="flex items-center gap-2">
                             <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-blue/70" />

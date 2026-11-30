@@ -6,7 +6,10 @@ import { ArrowLeft, CheckCircle2, Edit3, FileText, Send } from 'lucide-react';
 import { api, errMsg, FILE_BASE } from '@/lib/api';
 import { FullCandidateData, MyApplication, Recruitment } from '@/lib/types';
 import RoleGuard from '@/components/RoleGuard';
+<<<<<<< HEAD
 import { joinRegion } from '@/lib/format';
+=======
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
 
 export default function ApplyJobPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -22,7 +25,11 @@ export default function ApplyJobPage() {
 
   useEffect(() => {
     Promise.all([
+<<<<<<< HEAD
       api<{ data: Recruitment }>(`/recruitments/${slug}`),
+=======
+      api<{ data: Recruitment }>(`/recruitments/${encodeURIComponent(slug)}`),
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
       api<{ data: FullCandidateData }>('/candidate/profile'),
       api<{ data: MyApplication[] }>('/applications/me?page=1&limit=100').catch(() => ({
         data: [] as MyApplication[],
@@ -46,7 +53,11 @@ export default function ApplyJobPage() {
     setSubmitting(true);
     setError('');
     try {
+<<<<<<< HEAD
       await api(`/applications/apply/${job.id}`, {
+=======
+      await api(`/applications/apply/${encodeURIComponent(job.slug || slug)}`, {
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
         method: 'POST',
         body: { coverLetter: coverLetter.trim() || undefined },
       });
@@ -97,7 +108,11 @@ export default function ApplyJobPage() {
                 <p className="text-xs font-bold uppercase text-brand-blue">Konfirmasi Lamaran Kerja</p>
                 <h1 className="mt-1 text-xl font-extrabold text-brand-dark">{job.title}</h1>
                 <p className="text-sm text-slate-600">
+<<<<<<< HEAD
                   {job.company_name} · {joinRegion([job.district_name, job.regency_name, job.province_name])} ({job.employment_type_name})
+=======
+                  {job.company_name} · {job.province_name} ({job.employment_type_name})
+>>>>>>> b2727c119d0993a33e554d7f1103c44b1b6cd6be
                 </p>
               </div>
             )}
