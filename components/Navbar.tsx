@@ -1,18 +1,11 @@
-'use client';
-import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import {
-  Building2,
-  LogOut,
-  Menu,
-  UserCircle,
-  UserPlus,
-  X,
-} from 'lucide-react';
-import { useAuth } from '@/lib/auth';
-import { roleLabel } from '@/lib/format';
+"use client";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Building2, LogOut, Menu, UserCircle, UserPlus, X } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { roleLabel } from "@/lib/format";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -28,42 +21,43 @@ export default function Navbar() {
   // Kunci scroll halaman utama saat drawer mobile terbuka
   useEffect(() => {
     if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     }
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     };
   }, [mobileOpen]);
 
-  const isStaffPortal = pathname.startsWith('/admin') || pathname.startsWith('/superadmin');
+  const isStaffPortal =
+    pathname.startsWith("/admin") || pathname.startsWith("/superadmin");
   if (isStaffPortal && !user) return null;
 
   let links: { href: string; label: string }[] = [
-    { href: '/', label: 'Lowongan' },
-    { href: '/#kategori', label: 'Kategori' },
-    { href: '/#keunggulan', label: 'Keunggulan' },
+    { href: "/", label: "Lowongan" },
+    { href: "/#kategori", label: "Kategori" },
+    { href: "/#keunggulan", label: "Keunggulan" },
   ];
 
-  if (user?.role === 'candidate') {
+  if (user?.role === "candidate") {
     links = [
-      { href: '/', label: 'Cari Lowongan' },
-      { href: '/applications', label: 'Lamaran Saya' },
-      { href: '/profile', label: 'Profil & CV' },
+      { href: "/", label: "Cari Lowongan" },
+      { href: "/applications", label: "Lamaran Saya" },
+      { href: "/profile", label: "Profil & CV" },
     ];
-  } else if (user?.role === 'company') {
+  } else if (user?.role === "company") {
     links = [
-      { href: '/dashboard', label: 'Dashboard Rekrutmen' },
-      { href: '/dashboard/company', label: 'Profil Perusahaan' },
-      { href: '/', label: 'Portal Publik' },
+      { href: "/dashboard", label: "Dashboard Rekrutmen" },
+      { href: "/dashboard/company", label: "Profil Perusahaan" },
+      { href: "/", label: "Portal Publik" },
     ];
-  } else if (user?.role === 'admin') {
-    links = [{ href: '/admin', label: 'Dashboard Admin' }];
-  } else if (user?.role === 'super_admin') {
+  } else if (user?.role === "admin") {
+    links = [{ href: "/admin", label: "Dashboard Admin" }];
+  } else if (user?.role === "super_admin") {
     links = [
-      { href: '/superadmin', label: 'Super Admin' },
-      { href: '/admin', label: 'Panel Admin' },
+      { href: "/superadmin", label: "Super Admin" },
+      { href: "/admin", label: "Panel Admin" },
     ];
   }
 
@@ -71,19 +65,19 @@ export default function Navbar() {
     const prevRole = user?.role;
     setMobileOpen(false);
     logout();
-    if (prevRole === 'admin') router.push('/admin');
-    else if (prevRole === 'super_admin') router.push('/superadmin');
-    else router.push('/login');
+    if (prevRole === "admin") router.push("/admin");
+    else if (prevRole === "super_admin") router.push("/superadmin");
+    else router.push("/login");
   };
 
   const homeHref =
-    user?.role === 'admin'
-      ? '/admin'
-      : user?.role === 'super_admin'
-      ? '/superadmin'
-      : user?.role === 'company'
-      ? '/dashboard'
-      : '/';
+    user?.role === "admin"
+      ? "/admin"
+      : user?.role === "super_admin"
+        ? "/superadmin"
+        : user?.role === "company"
+          ? "/dashboard"
+          : "/";
 
   return (
     <>
@@ -98,9 +92,9 @@ export default function Navbar() {
               <Image
                 src="/images/Logo Jalur Tumbuh.jpeg"
                 alt="Logo Jalurtumbuh"
-                width={175}
-                height={38}
-                className="h-9 w-auto rounded-md object-contain mix-blend-multiply"
+                width={180}
+                height={50}
+                className="h-12 w-auto rounded-md object-contain mix-blend-multiply"
                 priority
               />
             </Link>
@@ -114,8 +108,8 @@ export default function Navbar() {
                     href={item.href}
                     className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
                       active
-                        ? 'bg-brand-blue/10 font-semibold text-brand-blue ring-1 ring-brand-blue/20'
-                        : 'text-slate-600 hover:bg-white/80 hover:text-brand-blue'
+                        ? "bg-brand-blue/10 font-semibold text-brand-blue ring-1 ring-brand-blue/20"
+                        : "text-slate-600 hover:bg-white/80 hover:text-brand-blue"
                     }`}
                   >
                     {item.label}
@@ -131,7 +125,9 @@ export default function Navbar() {
               <>
                 <div className="flex items-center gap-2.5 rounded-full border border-blue-200/80 bg-white/90 py-1.5 pl-3 pr-2 text-xs shadow-2xs">
                   <UserCircle className="h-4 w-4 text-brand-blue" />
-                  <span className="max-w-[140px] truncate font-semibold text-slate-800">{user.name}</span>
+                  <span className="max-w-[140px] truncate font-semibold text-slate-800">
+                    {user.name}
+                  </span>
                   <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue">
                     {roleLabel[user.role] ?? user.role}
                   </span>
@@ -179,7 +175,11 @@ export default function Navbar() {
             aria-label="Menu"
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="h-5 w-5 text-brand-blue" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? (
+              <X className="h-5 w-5 text-brand-blue" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </button>
         </div>
       </header>
@@ -205,8 +205,8 @@ export default function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
                       active
-                        ? 'bg-blue-50 font-semibold text-brand-blue'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? "bg-blue-50 font-semibold text-brand-blue"
+                        : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <span>{item.label}</span>
@@ -222,7 +222,9 @@ export default function Navbar() {
                     <div className="flex items-center gap-3">
                       <UserCircle className="h-6 w-6 shrink-0 text-brand-blue" />
                       <div>
-                        <p className="text-sm font-bold text-slate-800">{user.name}</p>
+                        <p className="text-sm font-bold text-slate-800">
+                          {user.name}
+                        </p>
                         <p className="text-xs font-medium text-brand-blue">
                           {roleLabel[user.role] ?? user.role}
                         </p>

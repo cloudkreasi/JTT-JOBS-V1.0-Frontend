@@ -182,10 +182,10 @@ export default function HomePage() {
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Kolom Kiri: Headline & Search */}
             <div className="lg:col-span-8">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/90 bg-white/95 px-4 py-1.5 text-xs font-semibold text-brand-blue shadow-xs">
+              {/* <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/90 bg-white/95 px-4 py-1.5 text-xs font-semibold text-brand-blue shadow-xs">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>Portal Karier & Rekrutmen Terpadu</span>
-              </div>
+              </div> */}
 
               <h1 className="mt-5 text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-[52px]">
                 Temukan Jalur Karier yang{" "}

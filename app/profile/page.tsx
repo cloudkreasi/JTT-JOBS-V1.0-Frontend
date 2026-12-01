@@ -1604,7 +1604,7 @@ function CandidateProfileContent() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">Link LinkedIn</label>
+              <label className="label">LinkedIn</label>
               <input
                 type="url"
                 className="input"
@@ -1614,7 +1614,7 @@ function CandidateProfileContent() {
               />
             </div>
             <div>
-              <label className="label">Link GitHub</label>
+              <label className="label">GitHub</label>
               <input
                 type="url"
                 className="input"
@@ -1624,7 +1624,7 @@ function CandidateProfileContent() {
               />
             </div>
             <div>
-              <label className="label">Link Instagram</label>
+              <label className="label">Instagram</label>
               <input
                 type="url"
                 className="input"
@@ -1634,7 +1634,7 @@ function CandidateProfileContent() {
               />
             </div>
             <div>
-              <label className="label">Link X</label>
+              <label className="label">X</label>
               <input
                 type="url"
                 className="input"
@@ -1644,7 +1644,7 @@ function CandidateProfileContent() {
               />
             </div>
             <div>
-              <label className="label">Link TikTok</label>
+              <label className="label">TikTok</label>
               <input
                 type="url"
                 className="input"
