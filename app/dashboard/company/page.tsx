@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Building2, Camera, Crown, ExternalLink, FileText, Save, Trash2, Upload } from 'lucide-react';
-import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
+import { api, apiUpload, errMsg, FILE_BASE, openProtectedFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { planBadge } from '@/lib/format';
 import { Company } from '@/lib/types';
@@ -95,8 +95,8 @@ export default function CompanyProfileManagerPage() {
     setLogoPreviewUrl('');
     setLogoPath(getLogoSrc(c));
 
-    setNpwpDocUrl(resolveFileUrl(raw?.npwp_path || raw?.npwp_file || raw?.npwp_url || ''));
-    setNibDocUrl(resolveFileUrl(raw?.nib_path || raw?.nib_file || raw?.nib_url || ''));
+    setNpwpDocUrl(raw?.npwp_path || '');
+    setNibDocUrl(raw?.nib_path || '');
     setNpwpFile(null);
     setNibFile(null);
 
@@ -148,23 +148,26 @@ export default function CompanyProfileManagerPage() {
     return apiUpload<{ data?: Company; logo_path?: string }>(`/companies/${companyId}/logo`, fd);
   };
 
-  const uploadLegalDocuments = async (companyId?: number) => {
+  const uploadLegalDocuments = async (companyId: number) => {
     if (!npwpFile && !nibFile) return null;
 
     const fd = new FormData();
     if (npwpFile) fd.append('npwp_file', npwpFile);
     if (nibFile) fd.append('nib_file', nibFile);
 
+    return apiUpload<{ data?: Company; npwp_path?: string; nib_path?: string }>(
+      `/companies/${companyId}/documents`,
+      fd
+    );
+  };
+
+  const openDoc = async (relPath: string | undefined | null) => {
+    if (!relPath) return;
+    setError('');
     try {
-      return await apiUpload<{ data?: Company; npwp_path?: string; nib_path?: string }>('/company/documents', fd);
-    } catch {
-      if (companyId) {
-        return apiUpload<{ data?: Company; npwp_path?: string; nib_path?: string }>(
-          `/companies/${companyId}/documents`,
-          fd
-        ).catch(() => null);
-      }
-      return null;
+      await openProtectedFile(relPath);
+    } catch (e) {
+      setError(errMsg(e));
     }
   };
 
@@ -273,13 +276,11 @@ export default function CompanyProfileManagerPage() {
           if (logoRes.data) createdCompany = logoRes.data;
         }
 
-        const docRes = await uploadLegalDocuments(createdCompany?.id);
+        const docRes = await uploadLegalDocuments(createdCompany.id);
         if (docRes?.data) createdCompany = docRes.data;
 
         await refreshUser();
         hydrateCompany(createdCompany);
-        if (docRes?.npwp_path) setNpwpDocUrl(resolveFileUrl(docRes.npwp_path));
-        if (docRes?.nib_path) setNibDocUrl(resolveFileUrl(docRes.nib_path));
         setMsg('Profil perusahaan berhasil disimpan & dihubungkan ke akunmu!');
       } else if (activeCompany) {
         const res = await api<{ data: Company }>(`/companies/${activeCompany.id}`, {
@@ -292,8 +293,6 @@ export default function CompanyProfileManagerPage() {
         if (docRes?.data) updatedCompany = docRes.data;
 
         hydrateCompany(updatedCompany);
-        if (docRes?.npwp_path) setNpwpDocUrl(resolveFileUrl(docRes.npwp_path));
-        if (docRes?.nib_path) setNibDocUrl(resolveFileUrl(docRes.nib_path));
         setMsg('Profil & legalitas perusahaan berhasil diperbarui!');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -491,14 +490,9 @@ export default function CompanyProfileManagerPage() {
               <div className="flex items-center justify-between">
                 <label className="label">Upload Dokumen NPWP (PDF / JPG)</label>
                 {npwpDocUrl && !npwpFile && (
-                  <a
-                    href={npwpDocUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline"
-                  >
+                  <button type="button" onClick={() => openDoc(npwpDocUrl)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline">
                     <ExternalLink className="h-3 w-3" /> Lihat File
-                  </a>
+                  </button>
                 )}
               </div>
               {npwpFile ? (
@@ -535,14 +529,9 @@ export default function CompanyProfileManagerPage() {
               <div className="flex items-center justify-between">
                 <label className="label">Upload Dokumen NIB (PDF / JPG)</label>
                 {nibDocUrl && !nibFile && (
-                  <a
-                    href={nibDocUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline"
-                  >
+                  <button type="button" onClick={() => openDoc(nibDocUrl)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline">
                     <ExternalLink className="h-3 w-3" /> Lihat File
-                  </a>
+                  </button>
                 )}
               </div>
               {nibFile ? (

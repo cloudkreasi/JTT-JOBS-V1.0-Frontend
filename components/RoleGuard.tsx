@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { homeFor, useAuth } from '@/lib/auth';
 import { Role } from '@/lib/types';
 
@@ -13,13 +13,24 @@ export default function RoleGuard({
 }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const allowed = !!user && roles.includes(user.role);
+  const pathname = usePathname();
+  const allowed = Boolean(user && roles.includes(user.role));
 
   useEffect(() => {
     if (loading) return;
-    if (!user) router.replace('/login');
-    else if (!allowed) router.replace(homeFor(user.role));
-  }, [user, loading, allowed, router]);
+
+    if (!user) {
+      const target = pathname && pathname !== '/login' ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${target}`);
+      router.refresh();
+      return;
+    }
+
+    if (!allowed) {
+      router.replace(homeFor(user.role));
+      router.refresh();
+    }
+  }, [user, loading, allowed, pathname, router]);
 
   if (loading || !allowed) {
     return (
@@ -28,5 +39,6 @@ export default function RoleGuard({
       </div>
     );
   }
+
   return <>{children}</>;
 }

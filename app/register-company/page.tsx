@@ -103,7 +103,7 @@ export default function RegisterCompanyPage() {
 
     setLoading(true);
     try {
-      await registerCompany({
+      const newUser = await registerCompany({
         name,
         email,
         password,
@@ -122,13 +122,20 @@ export default function RegisterCompanyPage() {
       } as any);
 
       if (npwpFile || nibFile) {
-        const fd = new FormData();
-        if (npwpFile) fd.append('npwp_file', npwpFile);
-        if (nibFile) fd.append('nib_file', nibFile);
-
-        await apiUpload('/company/documents', fd).catch(() => {
-          // Abaikan jika backend belum menyediakan endpoint dokumen terpisah
-        });
+        const companyId = newUser.companies?.[0]?.companyId;
+        if (companyId) {
+          const fd = new FormData();
+          if (npwpFile) fd.append('npwp_file', npwpFile);
+          if (nibFile) fd.append('nib_file', nibFile);
+          try {
+            await apiUpload(`/companies/${companyId}/documents`, fd);
+          } catch (uploadErr) {
+            // Akun sudah terbuat; arahkan ke profil agar dokumen bisa diunggah ulang
+            alert(`Akun berhasil dibuat, tetapi dokumen gagal diunggah: ${errMsg(uploadErr)}\nSilakan unggah ulang di halaman Profil Perusahaan.`);
+            router.push('/dashboard/company');
+            return;
+          }
+        }
       }
 
       router.push('/dashboard');

@@ -29,7 +29,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { api, errMsg, FILE_BASE, qs } from '@/lib/api';
+import { api, errMsg, FILE_BASE, openProtectedFile, qs } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateID, joinRegion, planBadge, roleLabel, titleCaseRegion } from '@/lib/format';
 import { CandidateExperience, Company, ManagedUser, Meta, Role, Stats } from '@/lib/types';
@@ -362,8 +362,8 @@ export default function SuperAdminPortalPage() {
   const renderCompanyDetailModal = (c: Company) => {
     const raw = c as any;
     const logoSrc = resolveFileUrl(raw?.logo_path || raw?.logo_url || raw?.logo || '');
-    const npwpDocUrl = resolveFileUrl(raw?.npwp_path || raw?.npwp_file || raw?.npwp_url || '');
-    const nibDocUrl = resolveFileUrl(raw?.nib_path || raw?.nib_file || raw?.nib_url || '');
+    const npwpDocUrl: string = raw?.npwp_path || '';
+    const nibDocUrl: string = raw?.nib_path || '';
     const waUrl = c.phone ? formatWhatsAppUrl(c.phone) : '';
     const fullRegion = joinRegion([
       c.village_name,
@@ -567,14 +567,9 @@ export default function SuperAdminPortalPage() {
                   <p className="mt-0.5 font-bold text-slate-800">{formatNpwpDisplay(c.npwp)}</p>
                   <div className="mt-2.5">
                     {npwpDocUrl ? (
-                      <a
-                        href={npwpDocUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
-                      >
+                      <button type="button" onClick={() => openProtectedFile(npwpDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NPWP
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-[11px] text-slate-400">File NPWP belum diunggah</span>
                     )}
@@ -586,14 +581,9 @@ export default function SuperAdminPortalPage() {
                   <p className="mt-0.5 font-bold text-slate-800">{c.nib || '-'}</p>
                   <div className="mt-2.5">
                     {nibDocUrl ? (
-                      <a
-                        href={nibDocUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
-                      >
+                      <button type="button" onClick={() => openProtectedFile(nibDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NIB
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-[11px] text-slate-400">File NIB belum diunggah</span>
                     )}
@@ -833,14 +823,9 @@ export default function SuperAdminPortalPage() {
               )}
 
               {cand.cv_path && (
-                <a
-                  href={resolveFileUrl(cand.cv_path)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-outline px-3 py-1.5 text-xs"
-                >
+                <button type="button" onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))} className="btn-outline px-3 py-1.5 text-xs">
                   <FileText className="mr-1.5 h-3.5 w-3.5" /> Buka CV
-                </a>
+                </button>
               )}
             </div>
 

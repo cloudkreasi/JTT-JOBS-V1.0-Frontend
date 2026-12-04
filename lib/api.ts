@@ -11,6 +11,14 @@ export class ApiError extends Error {
   }
 }
 
+function clearAuthSession() {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('token');
+    document.cookie = 'jt_token=; Path=/; Max-Age=0; SameSite=Lax';
+    document.cookie = 'jt_role=; Path=/; Max-Age=0; SameSite=Lax';
+  }
+}
+
 export async function api<T>(
   path: string,
   opts: { method?: string; body?: unknown } = {}
@@ -27,6 +35,9 @@ export async function api<T>(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/login')) {
+      clearAuthSession();
+    }
     throw new ApiError(res.status, data.message ?? 'Terjadi kesalahan pada server', data.errors);
   }
   return data as T;
@@ -43,9 +54,36 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) {
+      clearAuthSession();
+    }
     throw new ApiError(res.status, data.message ?? 'Gagal mengunggah file', data.errors);
   }
   return data as T;
+}
+
+/**
+ * Membuka file privat (CV kandidat, NPWP, NIB perusahaan) dengan menyertakan Bearer token
+ */
+export async function openProtectedFile(relativePath: string) {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const url = relativePath.startsWith('http') ? relativePath : `${FILE_BASE}${relativePath}`;
+
+  const res = await fetch(url, {
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, err.message ?? 'Kamu tidak memiliki akses untuk membuka file ini');
+  }
+
+  const blob = await res.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  window.open(blobUrl, '_blank', 'noopener,noreferrer');
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
 export function qs(o: Record<string, string | number | undefined>) {

@@ -12,6 +12,7 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState("");
 
   // Otomatis tutup menu mobile saat pindah halaman
   useEffect(() => {
@@ -29,6 +30,39 @@ export default function Navbar() {
       document.body.style.overflow = "";
     };
   }, [mobileOpen]);
+
+  // Deteksi section aktif saat berada di halaman utama (/)
+  useEffect(() => {
+    if (pathname !== "/") {
+      setActiveHash("");
+      return;
+    }
+
+    const sectionIds = ["kategori", "keunggulan"];
+    const initialHash = window.location.hash.replace("#", "");
+    setActiveHash(sectionIds.includes(initialHash) ? initialHash : "");
+
+    const handleScroll = () => {
+      if (window.scrollY < 100) {
+        setActiveHash("");
+        return;
+      }
+
+      const scrollPosition = window.scrollY + 140;
+      let current = "";
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el && el.offsetTop <= scrollPosition) {
+          current = sectionIds[i];
+          break;
+        }
+      }
+      setActiveHash(current);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [pathname]);
 
   const isStaffPortal =
     pathname.startsWith("/admin") || pathname.startsWith("/superadmin");
@@ -61,6 +95,25 @@ export default function Navbar() {
     ];
   }
 
+  const isLinkActive = (href: string) => {
+    if (href.startsWith("/#")) {
+      const hash = href.slice(2);
+      return pathname === "/" && activeHash === hash;
+    }
+    if (href === "/") {
+      return pathname === "/" && activeHash === "";
+    }
+    return pathname === href;
+  };
+
+  const handleLinkClick = (href: string) => {
+    if (href.startsWith("/#")) {
+      setActiveHash(href.slice(2));
+    } else if (href === "/") {
+      setActiveHash("");
+    }
+  };
+
   const handleLogout = () => {
     const prevRole = user?.role;
     setMobileOpen(false);
@@ -88,7 +141,11 @@ export default function Navbar() {
         <div className="mx-auto flex h-[calc(100%-3px)] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
           {/* Kiri: Logo + Navigasi */}
           <div className="flex items-center gap-8">
-            <Link href={homeHref} className="flex shrink-0 items-center">
+            <Link
+              href={homeHref}
+              onClick={() => handleLinkClick(homeHref)}
+              className="flex shrink-0 items-center"
+            >
               <Image
                 src="/images/Logo Jalur Tumbuh.jpeg"
                 alt="Logo Jalurtumbuh"
@@ -101,11 +158,12 @@ export default function Navbar() {
 
             <nav className="hidden items-center gap-1.5 md:flex">
               {links.map((item) => {
-                const active = pathname === item.href;
+                const active = isLinkActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => handleLinkClick(item.href)}
                     className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
                       active
                         ? "bg-brand-blue/10 font-semibold text-brand-blue ring-1 ring-brand-blue/20"
@@ -197,12 +255,15 @@ export default function Navbar() {
           <div className="fixed left-0 right-0 top-16 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-blue-100 bg-white px-4 pb-6 pt-4 shadow-2xl">
             <nav className="flex flex-col space-y-1.5">
               {links.map((item) => {
-                const active = pathname === item.href;
+                const active = isLinkActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={() => {
+                      handleLinkClick(item.href);
+                      setMobileOpen(false);
+                    }}
                     className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
                       active
                         ? "bg-blue-50 font-semibold text-brand-blue"
