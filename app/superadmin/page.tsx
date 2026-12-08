@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import {
   Award,
   Briefcase,
@@ -12,6 +11,7 @@ import {
   ExternalLink,
   Eye,
   FileCheck2,
+  FileSpreadsheet,
   FileText,
   FolderKanban,
   Globe,
@@ -22,11 +22,12 @@ import {
   MessageCircle,
   Plus,
   Search,
-  Shield,
+  ShieldCheck,
   Sparkles,
   Trash2,
   User,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { api, errMsg, FILE_BASE, openProtectedFile, qs } from '@/lib/api';
@@ -135,7 +136,6 @@ export default function SuperAdminPortalPage() {
   // Dashboard state
   const [stats, setStats] = useState<Stats | null>(null);
   const [users, setUsers] = useState<ManagedUser[]>([]);
-  const [companies, setCompanies] = useState<Company[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [roleFilter, setRoleFilter] = useState('');
   const [q, setQ] = useState('');
@@ -143,12 +143,12 @@ export default function SuperAdminPortalPage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
-  // Form tambah user baru (bisa nambah Admin, Company multi-aplikasi, Candidate, SuperAdmin)
+  // Modal Tambah User Baru
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<Role>('admin');
-  const [selectedCompanyIds, setSelectedCompanyIds] = useState<number[]>([]);
   const [creating, setCreating] = useState(false);
 
   // Modal Detail Kandidat & Perusahaan
@@ -165,7 +165,7 @@ export default function SuperAdminPortalPage() {
       setLoadingData(true);
       setError('');
       try {
-        const [sRes, uRes, cRes] = await Promise.all([
+        const [sRes, uRes] = await Promise.all([
           api<{ data: Stats }>('/superadmin/stats'),
           api<{ data: ManagedUser[]; meta: Meta }>(
             '/superadmin/users' +
@@ -176,12 +176,10 @@ export default function SuperAdminPortalPage() {
                 limit: 10,
               })
           ),
-          api<{ data: Company[] }>('/companies/my'),
         ]);
         setStats(sRes.data);
         setUsers(uRes.data);
         setMeta(uRes.meta);
-        setCompanies(cRes.data);
       } catch (e) {
         setError(errMsg(e));
       } finally {
@@ -208,12 +206,6 @@ export default function SuperAdminPortalPage() {
     }
   };
 
-  const toggleCompanySelect = (cid: number) => {
-    setSelectedCompanyIds((prev) =>
-      prev.includes(cid) ? prev.filter((x) => x !== cid) : [...prev, cid]
-    );
-  };
-
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
@@ -227,13 +219,12 @@ export default function SuperAdminPortalPage() {
           email: newEmail,
           password: newPassword,
           role: newRole,
-          companyIds: newRole === 'company' ? selectedCompanyIds : undefined,
         },
       });
       setNewName('');
       setNewEmail('');
       setNewPassword('');
-      setSelectedCompanyIds([]);
+      setShowCreateModal(false);
       setMsg(`User baru (${roleLabel[newRole]}) berhasil dibuat!`);
       loadAll(1);
     } catch (e) {
@@ -271,7 +262,7 @@ export default function SuperAdminPortalPage() {
     }
   };
 
-  // BUKA DETAIL KANDIDAT DARI /admin/candidates
+  // BUKA DETAIL KANDIDAT
   const openCandidateDetail = async (u: ManagedUser) => {
     setLoadingDetailId(u.id);
     setError('');
@@ -310,7 +301,7 @@ export default function SuperAdminPortalPage() {
     }
   };
 
-  // BUKA DETAIL PERUSAHAAN DARI /admin/companies
+  // BUKA DETAIL PERUSAHAAN
   const openCompanyDetail = async (u: ManagedUser, targetCompanyId?: number) => {
     setLoadingDetailId(u.id);
     setError('');
@@ -326,7 +317,6 @@ export default function SuperAdminPortalPage() {
       );
 
       let allFetched = res.data;
-      // Jika user punya beberapa perusahaan dan belum semua terambil, ambil daftar umum
       if (memberships.length > 1) {
         const allRes = await api<{ data: Company[]; meta: Meta }>(
           '/admin/companies' + qs({ page: 1, limit: 100 })
@@ -358,6 +348,95 @@ export default function SuperAdminPortalPage() {
     }
   };
 
+  // RENDER MODAL TAMBAH USER BARU
+  const renderCreateUserModal = () => (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      onClick={() => setShowCreateModal(false)}
+    >
+      <div
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5 text-brand-blue" />
+            <h2 className="text-base font-bold text-brand-dark">Tambah User Baru</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(false)}
+            className="rounded-full p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleCreateUser} className="space-y-4 p-6">
+          <div>
+            <label className="label">Nama Lengkap *</label>
+            <input
+              className="input"
+              placeholder="Contoh: Budi Santoso"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="label">Email *</label>
+            <input
+              type="email"
+              className="input"
+              placeholder="nama@domain.com"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="label">Password (min 8 karakter) *</label>
+            <input
+              type="password"
+              className="input"
+              placeholder="••••••••"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="label">Role Akun *</label>
+            <select
+              className="input"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as Role)}
+            >
+              <option value="admin">Admin</option>
+              <option value="company">Perusahaan</option>
+              <option value="candidate">Kandidat</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="btn-outline px-4 py-2 text-xs"
+            >
+              Batal
+            </button>
+            <button type="submit" className="btn px-4 py-2 text-xs" disabled={creating}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              {creating ? 'Menyimpan...' : 'Simpan User'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
   // RENDER MODAL DETAIL PROFIL & LEGALITAS PERUSAHAAN
   const renderCompanyDetailModal = (c: Company) => {
     const raw = c as any;
@@ -380,7 +459,7 @@ export default function SuperAdminPortalPage() {
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
         onClick={() => {
           setDetailCompany(null);
           setDetailCompanyList([]);
@@ -439,7 +518,7 @@ export default function SuperAdminPortalPage() {
             </button>
           </div>
 
-          {/* JIKA AKUN TERHUBUNG KE MULTI PERUSAHAAN, TAMPILKAN TAB SWITCHER */}
+          {/* JIKA AKUN TERHUBUNG KE LEBIH DARI SATU PERUSAHAAN */}
           {detailCompanyList.length > 1 && (
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50 px-6 py-2.5 text-xs">
               <span className="font-semibold text-slate-500">Perusahaan Terhubung:</span>
@@ -480,8 +559,8 @@ export default function SuperAdminPortalPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {waUrl && (
+            {waUrl && (
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={waUrl}
                   target="_blank"
@@ -490,11 +569,8 @@ export default function SuperAdminPortalPage() {
                 >
                   <MessageCircle className="h-3.5 w-3.5" /> WA Kantor
                 </a>
-              )}
-              <Link href="/admin" className="btn-outline px-3 py-1.5 text-xs">
-                <Shield className="mr-1.5 h-3.5 w-3.5" /> Kelola di Panel Admin
-              </Link>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* MODAL BODY */}
@@ -567,7 +643,11 @@ export default function SuperAdminPortalPage() {
                   <p className="mt-0.5 font-bold text-slate-800">{formatNpwpDisplay(c.npwp)}</p>
                   <div className="mt-2.5">
                     {npwpDocUrl ? (
-                      <button type="button" onClick={() => openProtectedFile(npwpDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => openProtectedFile(npwpDocUrl).catch((e) => setError(errMsg(e)))}
+                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
+                      >
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NPWP
                       </button>
                     ) : (
@@ -581,7 +661,11 @@ export default function SuperAdminPortalPage() {
                   <p className="mt-0.5 font-bold text-slate-800">{c.nib || '-'}</p>
                   <div className="mt-2.5">
                     {nibDocUrl ? (
-                      <button type="button" onClick={() => openProtectedFile(nibDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => openProtectedFile(nibDocUrl).catch((e) => setError(errMsg(e)))}
+                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
+                      >
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NIB
                       </button>
                     ) : (
@@ -748,7 +832,7 @@ export default function SuperAdminPortalPage() {
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
         onClick={() => setDetailCandidate(null)}
       >
         <div
@@ -823,7 +907,11 @@ export default function SuperAdminPortalPage() {
               )}
 
               {cand.cv_path && (
-                <button type="button" onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))} className="btn-outline px-3 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))}
+                  className="btn-outline px-3 py-1.5 text-xs"
+                >
                   <FileText className="mr-1.5 h-3.5 w-3.5" /> Buka CV
                 </button>
               )}
@@ -1172,14 +1260,18 @@ export default function SuperAdminPortalPage() {
   };
 
   if (authLoading) {
-    return <div className="p-12 text-center text-sm text-slate-500">Memuat portal super admin...</div>;
+    return (
+      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white p-12 text-center text-sm text-slate-500">
+        Memuat portal super admin...
+      </div>
+    );
   }
 
   // LANGSUNG FORM LOGIN SUPERADMIN JIKA BELUM LOGIN
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-[85vh] items-center justify-center bg-slate-900 px-4">
-        <div className="card w-full max-w-md">
+      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white px-4 py-12">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-8 shadow-xl shadow-slate-200/50">
           <div className="flex flex-col items-center text-center">
             <Image
               src="/images/Logo Jalur Tumbuh.jpeg"
@@ -1188,18 +1280,18 @@ export default function SuperAdminPortalPage() {
               height={36}
               className="h-9 w-auto object-contain"
             />
-            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
               <Crown className="h-3.5 w-3.5" /> Portal Super Admin
             </span>
-            <h1 className="mt-2 text-xl font-extrabold text-brand-dark">Login Super Admin</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Akses penuh untuk menambah user (Admin, Perusahaan Multi-Aplikasi, Kandidat) dan CRUD sistem.
+            <h1 className="mt-2.5 text-xl font-extrabold text-brand-dark">Login Super Admin</h1>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Akses penuh untuk mengelola akun user (Admin, Perusahaan, Kandidat) dan memantau sistem.
             </p>
           </div>
 
-          {loginError && <div className="alert-error mt-4">{loginError}</div>}
+          {loginError && <div className="alert-error mt-5">{loginError}</div>}
 
-          <form onSubmit={handleLogin} className="mt-5 space-y-4">
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="label">Email Super Admin</label>
               <input
@@ -1216,12 +1308,13 @@ export default function SuperAdminPortalPage() {
               <input
                 type="password"
                 className="input"
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
-            <button type="submit" className="btn w-full" disabled={loginLoading}>
+            <button type="submit" className="btn w-full py-2.5 shadow-sm" disabled={loginLoading}>
               <LogIn className="mr-2 h-4 w-4" />
               {loginLoading ? 'Memverifikasi...' : 'Masuk Super Admin'}
             </button>
@@ -1233,273 +1326,235 @@ export default function SuperAdminPortalPage() {
 
   // DASHBOARD SUPERADMIN
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-10">
-      {/* MODAL DETAIL KANDIDAT & PERUSAHAAN */}
+    <>
+      {/* MODALS DI LUAR CONTAINER space-y AGAR TIDAK KENA MARGIN-TOP */}
+      {showCreateModal && renderCreateUserModal()}
       {detailCandidate && renderCandidateDetailModal(detailCandidate)}
       {detailCompany && renderCompanyDetailModal(detailCompany)}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-brand-dark">Dashboard Super Admin</h1>
-          <p className="text-xs text-slate-500">
-            Kelola seluruh akun user (Admin, Perusahaan, Kandidat) serta akses CRUD perusahaan & pendaftar.
-          </p>
-        </div>
-        <Link href="/admin" className="btn-outline">
-          <Shield className="mr-1.5 h-4 w-4" /> Buka Panel CRUD Perusahaan & Kandidat
-        </Link>
-      </div>
-
-      {/* RINGKASAN STATISTIK */}
-      {stats && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="card">
-            <p className="text-xs font-bold uppercase text-slate-400">Total Kandidat</p>
-            <p className="mt-1 text-2xl font-extrabold text-brand-dark">{stats.candidates}</p>
-          </div>
-          <div className="card">
-            <p className="text-xs font-bold uppercase text-slate-400">Akun Perusahaan & Admin</p>
-            <p className="mt-1 text-2xl font-extrabold text-brand-blue">
-              {stats.company_accounts} <span className="text-sm font-medium text-slate-500">/ {stats.admins} Admin</span>
-            </p>
-          </div>
-          <div className="card">
-            <p className="text-xs font-bold uppercase text-slate-400">Perusahaan Terdaftar</p>
-            <p className="mt-1 text-2xl font-extrabold text-brand-dark">{stats.companies}</p>
-          </div>
-          <div className="card">
-            <p className="text-xs font-bold uppercase text-slate-400">Lowongan Aktif & Lamaran</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-600">
-              {stats.open_recruitments} <span className="text-sm font-medium text-slate-500">/ {stats.applications} Lamaran</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {msg && <div className="alert-ok">{msg}</div>}
-      {error && <div className="alert-error">{error}</div>}
-
-      {/* FORM TAMBAH USER BARU */}
-      <form onSubmit={handleCreateUser} className="card space-y-4">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <UserCheck className="h-5 w-5 text-brand-blue" />
-          <h2 className="text-base font-bold text-brand-dark">Tambah User Baru (Admin / Perusahaan / Kandidat)</h2>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-4">
-          <div>
-            <label className="label">Nama Lengkap *</label>
-            <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} required />
-          </div>
-          <div>
-            <label className="label">Email *</label>
-            <input type="email" className="input" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required />
-          </div>
-          <div>
-            <label className="label">Password (min 8) *</label>
-            <input type="password" className="input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
-          </div>
-          <div>
-            <label className="label">Role Akun *</label>
-            <select className="input" value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
-              <option value="admin">Admin</option>
-              <option value="company">Perusahaan (Multi-Aplikasi)</option>
-              <option value="candidate">Kandidat</option>
-              <option value="super_admin">Super Admin</option>
-            </select>
-          </div>
-        </div>
-
-        {/* JIKA ROLE COMPANY: PILIH MULTI PERUSAHAAN YANG TERHUBUNG */}
-        {newRole === 'company' && companies.length > 0 && (
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold uppercase text-slate-500">
-              Hubungkan User Perusahaan Ini ke Beberapa Perusahaan / Aplikasi:
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {companies.map((c) => {
-                const checked = selectedCompanyIds.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggleCompanySelect(c.id)}
-                    className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                      checked
-                        ? 'border-brand-blue bg-brand-blue text-white'
-                        : 'border-slate-200 bg-white text-slate-700'
-                    }`}
-                  >
-                    {checked ? '✓ ' : '+ '}
-                    {c.name}
-                  </button>
-                );
-              })}
+      <div className="min-h-[calc(100vh-140px)] bg-white">
+        <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-10">
+          {/* HEADER + TOMBOL TAMBAH USER */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold text-brand-dark sm:text-2xl">Dashboard Super Admin</h1>
+              <p className="text-xs text-slate-500">
+                Kelola seluruh akun user (Admin, Perusahaan, Kandidat) serta lihat detail profil perusahaan & kandidat.
+              </p>
             </div>
-          </div>
-        )}
 
-        <div className="flex justify-end">
-          <button type="submit" className="btn" disabled={creating}>
-            <Plus className="mr-1.5 h-4 w-4" />
-            {creating ? 'Membuat User...' : 'Tambah User'}
-          </button>
-        </div>
-      </form>
-
-      {/* DAFTAR SEMUA USER */}
-      <div className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-brand-dark">Daftar Seluruh User Sistem</h2>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                className="input pl-9 py-1.5 text-xs"
-                placeholder="Cari nama / email..."
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
-            <select
-              className="input w-auto py-1.5 text-xs"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="btn shadow-sm"
             >
-              <option value="">Semua Role</option>
-              <option value="super_admin">Super Admin</option>
-              <option value="admin">Admin</option>
-              <option value="company">Perusahaan</option>
-              <option value="candidate">Kandidat</option>
-            </select>
+              <Plus className="mr-1.5 h-4 w-4" /> Tambah User Baru
+            </button>
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead className="border-b border-slate-200 bg-slate-50">
-              <tr>
-                <th className="th">Nama & Email</th>
-                <th className="th">Role</th>
-                <th className="th">Perusahaan Terhubung</th>
-                <th className="th">Status</th>
-                <th className="th text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loadingData ? (
-                <tr>
-                  <td colSpan={5} className="td py-8 text-center text-slate-500">
-                    Memuat data user...
-                  </td>
-                </tr>
-              ) : (
-                users.map((u) => {
-                  const canViewDetail =
-                    u.role === 'candidate' || (u.role === 'company' && (u.companies?.length ?? 0) > 0);
-                  const isLoadingDetail = loadingDetailId === u.id;
+          {/* RINGKASAN STATISTIK COMPACT (5 KARTU) */}
+          {stats && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">Admin</span>
+                  <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                </div>
+                <p className="mt-1 text-lg font-bold text-brand-dark">{stats.admins}</p>
+              </div>
 
-                  return (
-                    <tr key={u.id} className="hover:bg-slate-50/70">
-                      <td className="td">
-                        {canViewDetail ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              u.role === 'candidate' ? openCandidateDetail(u) : openCompanyDetail(u)
-                            }
-                            className="text-left font-bold text-slate-800 hover:text-brand-blue hover:underline"
-                          >
-                            {u.name}
-                          </button>
-                        ) : (
-                          <p className="font-bold text-slate-800">{u.name}</p>
-                        )}
-                        <p className="text-xs text-slate-500">{u.email}</p>
-                      </td>
-                      <td className="td">
-                        <span className="rounded-lg bg-brand-light px-2.5 py-1 text-xs font-bold text-brand-blue">
-                          {roleLabel[u.role] ?? u.role}
-                        </span>
-                      </td>
-                      <td className="td text-xs">
-                        {u.companies?.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {u.companies.map((c) => (
-                              <button
-                                key={c.companyId}
-                                type="button"
-                                onClick={() => openCompanyDetail(u, c.companyId)}
-                                className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 transition hover:bg-brand-light hover:text-brand-blue"
-                                title={`Lihat detail ${c.companyName}`}
-                              >
-                                <Building2 className="h-3 w-3" /> {c.companyName}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">-</span>
-                        )}
-                      </td>
-                      <td className="td">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                          }`}
-                        >
-                          {u.is_active ? 'Aktif' : 'Nonaktif'}
-                        </span>
-                      </td>
-                      <td className="td text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1.5">
-                          {canViewDetail && (
-                            <button
-                              type="button"
-                              disabled={isLoadingDetail}
-                              onClick={() =>
-                                u.role === 'candidate' ? openCandidateDetail(u) : openCompanyDetail(u)
-                              }
-                              className="btn px-2.5 py-1 text-xs"
-                              title={
-                                u.role === 'candidate'
-                                  ? 'Lihat Detail Profil Kandidat'
-                                  : 'Lihat Detail Profil & Legalitas Perusahaan'
-                              }
-                            >
-                              <Eye className="mr-1 h-3.5 w-3.5" />
-                              {isLoadingDetail ? 'Memuat...' : 'Detail'}
-                            </button>
-                          )}
-                          {u.id !== user.id && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => toggleActive(u)}
-                                className="btn-outline px-2.5 py-1 text-xs"
-                              >
-                                {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => deleteUser(u.id)}
-                                className="btn-danger px-2.5 py-1"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </div>
+              <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">Perusahaan</span>
+                  <Building2 className="h-4 w-4 text-brand-blue" />
+                </div>
+                <p className="mt-1 text-lg font-bold text-brand-blue">{stats.companies}</p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">Kandidat</span>
+                  <Users className="h-4 w-4 text-sky-600" />
+                </div>
+                <p className="mt-1 text-lg font-bold text-brand-dark">{stats.candidates}</p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">Lowongan</span>
+                  <Briefcase className="h-4 w-4 text-emerald-600" />
+                </div>
+                <p className="mt-1 text-lg font-bold text-emerald-600">{stats.open_recruitments}</p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">Lamaran</span>
+                  <FileSpreadsheet className="h-4 w-4 text-amber-600" />
+                </div>
+                <p className="mt-1 text-lg font-bold text-amber-600">{stats.applications}</p>
+              </div>
+            </div>
+          )}
+
+          {msg && <div className="alert-ok">{msg}</div>}
+          {error && <div className="alert-error">{error}</div>}
+
+          {/* DAFTAR SEMUA USER */}
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-brand-dark">Daftar Seluruh User Sistem</h2>
+              <div className="flex flex-wrap gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    className="input py-1.5 pl-9 text-xs"
+                    placeholder="Cari nama / email..."
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                </div>
+                <select
+                  className="input w-auto py-1.5 text-xs"
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                >
+                  <option value="">Semua Role</option>
+                  <option value="super_admin">Super Admin</option>
+                  <option value="admin">Admin</option>
+                  <option value="company">Perusahaan</option>
+                  <option value="candidate">Kandidat</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead className="border-b border-slate-200 bg-slate-50">
+                  <tr>
+                    <th className="th">Nama & Email</th>
+                    <th className="th">Role</th>
+                    <th className="th">Perusahaan Terhubung</th>
+                    <th className="th">Status</th>
+                    <th className="th text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loadingData ? (
+                    <tr>
+                      <td colSpan={5} className="td py-8 text-center text-slate-500">
+                        Memuat data user...
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                  ) : (
+                    users.map((u) => {
+                      const canViewDetail =
+                        u.role === 'candidate' || (u.role === 'company' && (u.companies?.length ?? 0) > 0);
+                      const isLoadingDetail = loadingDetailId === u.id;
 
-        <Pagination meta={meta} onPage={(p) => loadAll(p)} />
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-50/70">
+                          <td className="td">
+                            {canViewDetail ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  u.role === 'candidate' ? openCandidateDetail(u) : openCompanyDetail(u)
+                                }
+                                className="text-left font-bold text-slate-800 hover:text-brand-blue hover:underline"
+                              >
+                                {u.name}
+                              </button>
+                            ) : (
+                              <p className="font-bold text-slate-800">{u.name}</p>
+                            )}
+                            <p className="text-xs text-slate-500">{u.email}</p>
+                          </td>
+                          <td className="td">
+                            <span className="rounded-lg bg-brand-light px-2.5 py-1 text-xs font-bold text-brand-blue">
+                              {roleLabel[u.role] ?? u.role}
+                            </span>
+                          </td>
+                          <td className="td text-xs">
+                            {u.companies?.length ? (
+                              <div className="flex flex-wrap gap-1">
+                                {u.companies.map((c) => (
+                                  <button
+                                    key={c.companyId}
+                                    type="button"
+                                    onClick={() => openCompanyDetail(u, c.companyId)}
+                                    className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 transition hover:bg-brand-light hover:text-brand-blue"
+                                    title={`Lihat detail ${c.companyName}`}
+                                  >
+                                    <Building2 className="h-3 w-3" /> {c.companyName}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                          <td className="td">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                              }`}
+                            >
+                              {u.is_active ? 'Aktif' : 'Nonaktif'}
+                            </span>
+                          </td>
+                          <td className="td text-right">
+                            <div className="inline-flex flex-wrap justify-end gap-1.5">
+                              {canViewDetail && (
+                                <button
+                                  type="button"
+                                  disabled={isLoadingDetail}
+                                  onClick={() =>
+                                    u.role === 'candidate' ? openCandidateDetail(u) : openCompanyDetail(u)
+                                  }
+                                  className="btn px-2.5 py-1 text-xs"
+                                  title={
+                                    u.role === 'candidate'
+                                      ? 'Lihat Detail Profil Kandidat'
+                                      : 'Lihat Detail Profil & Legalitas Perusahaan'
+                                  }
+                                >
+                                  <Eye className="mr-1 h-3.5 w-3.5" />
+                                  {isLoadingDetail ? 'Memuat...' : 'Detail'}
+                                </button>
+                              )}
+                              {u.id !== user.id && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleActive(u)}
+                                    className="btn-outline px-2.5 py-1 text-xs"
+                                  >
+                                    {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteUser(u.id)}
+                                    className="btn-danger px-2.5 py-1"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination meta={meta} onPage={(p) => loadAll(p)} />
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

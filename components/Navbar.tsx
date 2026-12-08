@@ -2,14 +2,13 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Building2, LogOut, Menu, UserCircle, UserPlus, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Building2, LogIn, LogOut, Menu, UserCircle, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { roleLabel } from "@/lib/format";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
@@ -89,10 +88,7 @@ export default function Navbar() {
   } else if (user?.role === "admin") {
     links = [{ href: "/admin", label: "Dashboard Admin" }];
   } else if (user?.role === "super_admin") {
-    links = [
-      { href: "/superadmin", label: "Super Admin" },
-      { href: "/admin", label: "Panel Admin" },
-    ];
+    links = [{ href: "/superadmin", label: "Super Admin" }];
   }
 
   const isLinkActive = (href: string) => {
@@ -118,9 +114,14 @@ export default function Navbar() {
     const prevRole = user?.role;
     setMobileOpen(false);
     logout();
-    if (prevRole === "admin") router.push("/admin");
-    else if (prevRole === "super_admin") router.push("/superadmin");
-    else router.push("/login");
+
+    if (prevRole === "admin") {
+      window.location.replace("/admin");
+    } else if (prevRole === "super_admin") {
+      window.location.replace("/superadmin");
+    } else {
+      window.location.replace("/");
+    }
   };
 
   const homeHref =
@@ -177,7 +178,7 @@ export default function Navbar() {
             </nav>
           </div>
 
-          {/* Kanan: Tombol Auth / Profil Desktop */}
+          {/* Kanan: 2 Tombol Utama (Masuk / Daftar Kandidat & Untuk Perusahaan) */}
           <div className="hidden items-center gap-2.5 md:flex">
             {user ? (
               <>
@@ -200,26 +201,19 @@ export default function Navbar() {
             ) : (
               <>
                 <Link
-                  href="/login?tab=candidate"
-                  className="rounded-xl border border-blue-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-blue hover:bg-blue-50 hover:text-brand-blue"
-                >
-                  Masuk
-                </Link>
-
-                <Link
-                  href="/register"
+                  href="/login"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-blue to-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:from-blue-600 hover:to-blue-700"
                 >
-                  <UserPlus className="h-4 w-4" /> Daftar
+                  <LogIn className="h-4 w-4" /> Masuk / Daftar
                 </Link>
 
                 <div className="mx-0.5 h-5 w-px bg-blue-200/70" />
 
                 <Link
                   href="/login?tab=company"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200/70 bg-blue-50/90 px-3.5 py-2 text-xs font-semibold text-brand-blue transition hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white/90 px-4 py-2 text-sm font-semibold text-brand-blue transition hover:border-brand-blue hover:bg-blue-50"
                 >
-                  <Building2 className="h-3.5 w-3.5" /> Untuk Perusahaan
+                  <Building2 className="h-4 w-4" /> Untuk Perusahaan
                 </Link>
               </>
             )}
@@ -245,13 +239,11 @@ export default function Navbar() {
       {/* Backdrop & Panel Menu Mobile */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          {/* Overlay Gelap */}
           <div
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
 
-          {/* Panel Menu Solid Putih di Bawah Navbar */}
           <div className="fixed left-0 right-0 top-16 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-blue-100 bg-white px-4 pb-6 pt-4 shadow-2xl">
             <nav className="flex flex-col space-y-1.5">
               {links.map((item) => {
@@ -301,28 +293,19 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <Link
-                      href="/login?tab=candidate"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-center rounded-xl border border-blue-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-brand-blue"
-                    >
-                      Masuk
-                    </Link>
-                    <Link
-                      href="/register"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-blue to-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm"
-                    >
-                      <UserPlus className="h-4 w-4" /> Daftar
-                    </Link>
-                  </div>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-blue to-blue-600 py-3 text-sm font-semibold text-white shadow-sm"
+                  >
+                    <LogIn className="h-4 w-4" /> Masuk / Daftar Kandidat
+                  </Link>
                   <Link
                     href="/login?tab=company"
                     onClick={() => setMobileOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200/80 bg-blue-50 py-3 text-sm font-semibold text-brand-blue transition hover:bg-blue-100"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50/80 py-3 text-sm font-semibold text-brand-blue transition hover:bg-blue-100"
                   >
-                    <Building2 className="h-4 w-4" /> Portal HR / Perusahaan
+                    <Building2 className="h-4 w-4" /> Untuk Perusahaan
                   </Link>
                 </div>
               )}

@@ -3,12 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { api } from './api';
 import { Role, User } from './types';
 
+export interface RegisterPendingResponse {
+  requiresVerification: boolean;
+  email: string;
+  message: string;
+}
+
 interface AuthCtx {
   user: User | null;
   loading: boolean;
+  isLoggingOut: boolean;
   login: (email: string, password: string, portal?: 'public' | 'admin' | 'super_admin') => Promise<User>;
-  registerCandidate: (b: { name: string; email: string; password: string }) => Promise<User>;
-  registerCompany: (b: Record<string, unknown>) => Promise<User>;
+  registerCandidate: (b: { name: string; email: string; password: string }) => Promise<RegisterPendingResponse>;
+  registerCompany: (b: Record<string, unknown>) => Promise<RegisterPendingResponse>;
+  verifyEmailToken: (token: string) => Promise<User>;
+  resendVerification: (email: string) => Promise<{ message: string }>;
   refreshUser: () => Promise<void>;
   logout: () => void;
 }
@@ -25,7 +34,7 @@ export const homeFor = (r: Role) => {
 
 function setSessionCookies(token: string, role: Role) {
   if (typeof document === 'undefined') return;
-  const maxAge = 7 * 24 * 60 * 60; // 7 hari (sesuai JWT_EXPIRES_IN)
+  const maxAge = 7 * 24 * 60 * 60;
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `jt_token=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
   document.cookie = `jt_role=${encodeURIComponent(role)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
@@ -40,6 +49,7 @@ function clearSessionCookies() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const refreshUser = useCallback(async () => {
     const token = localStorage.getItem('token');
@@ -53,6 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const r = await api<{ user: User }>('/auth/me');
       setSessionCookies(token, r.user.role);
       setUser(r.user);
+      setIsLoggingOut(false);
     } catch {
       localStorage.removeItem('token');
       clearSessionCookies();
@@ -69,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const save = useCallback((r: { token: string; user: User }) => {
     localStorage.setItem('token', r.token);
     setSessionCookies(r.token, r.user.role);
+    setIsLoggingOut(false);
     setUser(r.user);
     return r.user;
   }, []);
@@ -80,22 +92,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }).then(save);
 
   const registerCandidate = (b: { name: string; email: string; password: string }) =>
-    api<{ token: string; user: User }>('/auth/register', { method: 'POST', body: b }).then(save);
+    api<RegisterPendingResponse>('/auth/register', { method: 'POST', body: b });
 
   const registerCompany = (b: Record<string, unknown>) =>
-    api<{ token: string; user: User }>('/auth/register-company', {
+    api<RegisterPendingResponse>('/auth/register-company', {
       method: 'POST',
       body: b,
+    });
+
+  const verifyEmailToken = (token: string) =>
+    api<{ token: string; user: User }>('/auth/verify-email', {
+      method: 'POST',
+      body: { token },
     }).then(save);
 
+  const resendVerification = (email: string) =>
+    api<{ message: string }>('/auth/resend-verification', {
+      method: 'POST',
+      body: { email },
+    });
+
   const logout = () => {
+    setIsLoggingOut(true);
     localStorage.removeItem('token');
     clearSessionCookies();
     setUser(null);
   };
 
   return (
-    <Ctx.Provider value={{ user, loading, login, registerCandidate, registerCompany, refreshUser, logout }}>
+    <Ctx.Provider
+      value={{
+        user,
+        loading,
+        isLoggingOut,
+        login,
+        registerCandidate,
+        registerCompany,
+        verifyEmailToken,
+        resendVerification,
+        refreshUser,
+        logout,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

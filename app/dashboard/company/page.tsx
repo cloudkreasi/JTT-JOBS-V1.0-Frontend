@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Building2, Camera, Crown, ExternalLink, FileText, Save, Trash2, Upload } from 'lucide-react';
 import { api, apiUpload, errMsg, FILE_BASE, openProtectedFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -41,9 +42,13 @@ function formatNpwpInput(raw: string): string {
 }
 
 export default function CompanyProfileManagerPage() {
-  const { refreshUser } = useAuth();
+  const router = useRouter();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const [activeCompany, setActiveCompany] = useState<Company | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+
+  const isPendingCompany =
+    user?.role === 'company' && !user.companies.some((c) => c.isVerified);
 
   // Logo states
   const [logoPath, setLogoPath] = useState('');
@@ -128,10 +133,16 @@ export default function CompanyProfileManagerPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (isPendingCompany) {
+      router.replace('/dashboard');
+      return;
+    }
+
     loadData()
       .catch((e) => setError(errMsg(e)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [authLoading, isPendingCompany, router]);
 
   const handleNpwpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setNpwp(formatNpwpInput(e.target.value));
@@ -306,7 +317,7 @@ export default function CompanyProfileManagerPage() {
 
   const npwpDigitCount = npwp.replace(/\D/g, '').length;
 
-  if (loading) {
+  if (authLoading || isPendingCompany || loading) {
     return (
       <RoleGuard roles={['company', 'admin', 'super_admin']}>
         <div className="mx-auto max-w-5xl px-4 py-12 text-center text-sm text-slate-500">Memuat profil perusahaan...</div>

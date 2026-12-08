@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import {
+  AlertTriangle,
   Award,
   Briefcase,
   Building2,
   Calendar,
   CheckCircle2,
+  Clock,
   Crown,
   ExternalLink,
   Eye,
@@ -27,6 +29,7 @@ import {
   User,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { api, errMsg, FILE_BASE, openProtectedFile, qs } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -77,6 +80,14 @@ interface CandidateAdminRow {
     company_id: number;
     company_name: string;
   }[];
+}
+
+interface ConfirmDialogState {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: 'approve' | 'warning' | 'danger';
+  onConfirm: () => Promise<void>;
 }
 
 function formatNpwpDisplay(raw?: string | null): string {
@@ -133,13 +144,20 @@ export default function AdminPortalPage() {
 
   // Dashboard state (2 Menu: 'companies' | 'candidates')
   const [activeMenu, setActiveMenu] = useState<'companies' | 'candidates'>('companies');
+  const [verifiedFilter, setVerifiedFilter] = useState<'' | '0' | '1'>('');
+  const [candidateActiveFilter, setCandidateActiveFilter] = useState<'' | '1' | '0'>('');
   const [q, setQ] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [candidates, setCandidates] = useState<CandidateAdminRow[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [approvingId, setApprovingId] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+
+  // Custom confirmation dialog (pengganti window.confirm)
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmProcessing, setConfirmProcessing] = useState(false);
 
   // Modal edit paket perusahaan
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
@@ -154,6 +172,23 @@ export default function AdminPortalPage() {
 
   const isAuthorized = !!user && (user.role === 'admin' || user.role === 'super_admin');
 
+  // Kunci scrollbar vertikal agar halaman tidak bergeser ke kiri/kanan saat tinggi tabel berubah
+  useEffect(() => {
+    const prevOverflowY = document.documentElement.style.overflowY;
+    document.documentElement.style.overflowY = 'scroll';
+    return () => {
+      document.documentElement.style.overflowY = prevOverflowY;
+    };
+  }, []);
+
+  const switchMenu = (menu: 'companies' | 'candidates') => {
+    if (activeMenu === menu) return;
+    setActiveMenu(menu);
+    setQ('');
+    setMsg('');
+    setError('');
+  };
+
   const loadData = useCallback(
     async (page = 1) => {
       if (!isAuthorized) return;
@@ -162,7 +197,13 @@ export default function AdminPortalPage() {
       try {
         if (activeMenu === 'companies') {
           const res = await api<{ data: Company[]; meta: Meta }>(
-            '/admin/companies' + qs({ q: q || undefined, page, limit: 10 })
+            '/admin/companies' +
+              qs({
+                q: q || undefined,
+                isVerified: verifiedFilter !== '' ? verifiedFilter : undefined,
+                page,
+                limit: 10,
+              })
           );
           setCompanies(res.data);
           setMeta(res.meta);
@@ -179,7 +220,7 @@ export default function AdminPortalPage() {
         setLoadingData(false);
       }
     },
-    [isAuthorized, activeMenu, q]
+    [isAuthorized, activeMenu, q, verifiedFilter]
   );
 
   useEffect(() => {
@@ -201,6 +242,59 @@ export default function AdminPortalPage() {
     }
   };
 
+  const executeConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmProcessing(true);
+    try {
+      await confirmDialog.onConfirm();
+      setConfirmDialog(null);
+    } finally {
+      setConfirmProcessing(false);
+    }
+  };
+
+  // SETUJUI / BATALKAN VERIFIKASI PERUSAHAAN DENGAN MODAL KUSTOM
+  const handleToggleCompanyVerify = (c: Company, nextVerified: boolean) => {
+    const picVerified = Number((c as any).pic_email_verified ?? 1) === 1;
+    if (nextVerified && !picVerified) {
+      setError(`Perusahaan "${c.name}" belum bisa disetujui karena email PIC belum diverifikasi.`);
+      return;
+    }
+
+    setConfirmDialog({
+      title: nextVerified ? 'Setujui Akun Perusahaan' : 'Batalkan Persetujuan Perusahaan',
+      message: nextVerified
+        ? `Apakah Anda yakin ingin menyetujui "${c.name}"? Setelah disetujui, perusahaan dapat langsung mempublikasikan lowongan kerja.`
+        : `Apakah Anda yakin ingin mencabut status persetujuan "${c.name}"? Perusahaan tidak akan dapat memasang lowongan baru hingga disetujui kembali.`,
+      confirmLabel: nextVerified ? 'Ya, Setujui Perusahaan' : 'Ya, Batalkan Verifikasi',
+      variant: nextVerified ? 'approve' : 'warning',
+      onConfirm: async () => {
+        setApprovingId(c.id);
+        setError('');
+        setMsg('');
+        try {
+          await api(`/admin/companies/${c.id}`, {
+            method: 'PATCH',
+            body: { isVerified: nextVerified },
+          });
+          setMsg(
+            nextVerified
+              ? `Perusahaan "${c.name}" berhasil disetujui dan kini aktif!`
+              : `Status verifikasi "${c.name}" diubah menjadi menunggu persetujuan.`
+          );
+          setDetailCompany((prev) =>
+            prev && prev.id === c.id ? { ...prev, is_verified: nextVerified ? 1 : 0 } : prev
+          );
+          await loadData(meta?.page ?? 1);
+        } catch (e) {
+          setError(errMsg(e));
+        } finally {
+          setApprovingId(null);
+        }
+      },
+    });
+  };
+
   const openCompanyFeatureModal = (c: Company) => {
     setEditingCompany(c);
     setPlan(c.subscription_plan);
@@ -212,6 +306,8 @@ export default function AdminPortalPage() {
   const saveCompanyFeatures = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCompany) return;
+    setError('');
+    setMsg('');
     try {
       await api(`/admin/companies/${editingCompany.id}`, {
         method: 'PATCH',
@@ -223,23 +319,30 @@ export default function AdminPortalPage() {
         },
       });
       setEditingCompany(null);
-      setMsg('Paket & batasan fitur perusahaan berhasil diperbarui!');
+      setMsg('Paket & status persetujuan perusahaan berhasil diperbarui!');
       loadData(meta?.page ?? 1);
     } catch (e) {
       setError(errMsg(e));
     }
   };
 
-  const deleteCompany = async (id: number) => {
-    if (!confirm('Hapus perusahaan ini secara permanen?')) return;
-    try {
-      await api(`/admin/companies/${id}`, { method: 'DELETE' });
-      setMsg('Perusahaan dihapus.');
-      if (detailCompany?.id === id) setDetailCompany(null);
-      loadData(meta?.page ?? 1);
-    } catch (e) {
-      setError(errMsg(e));
-    }
+  const deleteCompany = (c: Company) => {
+    setConfirmDialog({
+      title: 'Hapus Perusahaan Permanen',
+      message: `Hapus data perusahaan "${c.name}" secara permanen? Seluruh lowongan dan data terkait perusahaan ini akan ikut terhapus.`,
+      confirmLabel: 'Ya, Hapus Permanen',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await api(`/admin/companies/${c.id}`, { method: 'DELETE' });
+          setMsg(`Perusahaan "${c.name}" berhasil dihapus.`);
+          if (detailCompany?.id === c.id) setDetailCompany(null);
+          await loadData(meta?.page ?? 1);
+        } catch (e) {
+          setError(errMsg(e));
+        }
+      },
+    });
   };
 
   const toggleCandidateActive = async (c: CandidateAdminRow) => {
@@ -249,7 +352,11 @@ export default function AdminPortalPage() {
         method: 'PATCH',
         body: { isActive: nextActive },
       });
-      setMsg('Status akun kandidat diperbarui.');
+      setMsg(
+        nextActive
+          ? `Akun kandidat "${c.name}" berhasil diaktifkan.`
+          : `Akun kandidat "${c.name}" berhasil dinonaktifkan.`
+      );
       setDetailCandidate((prev) =>
         prev && prev.id === c.id ? { ...prev, is_active: nextActive ? 1 : 0 } : prev
       );
@@ -259,24 +366,104 @@ export default function AdminPortalPage() {
     }
   };
 
-  const deleteCandidate = async (id: number) => {
-    if (!confirm('Hapus user kandidat ini beserta seluruh lamarannya?')) return;
-    try {
-      await api(`/admin/candidates/${id}`, { method: 'DELETE' });
-      setMsg('User kandidat dihapus.');
-      if (detailCandidate?.id === id) setDetailCandidate(null);
-      loadData(meta?.page ?? 1);
-    } catch (e) {
-      setError(errMsg(e));
-    }
+  const deleteCandidate = (cand: CandidateAdminRow) => {
+    setConfirmDialog({
+      title: 'Hapus Akun Kandidat',
+      message: `Hapus akun kandidat "${cand.name}" (${cand.email}) beserta seluruh riwayat lamarannya?`,
+      confirmLabel: 'Ya, Hapus Kandidat',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await api(`/admin/candidates/${cand.id}`, { method: 'DELETE' });
+          setMsg(`User kandidat "${cand.name}" berhasil dihapus.`);
+          if (detailCandidate?.id === cand.id) setDetailCandidate(null);
+          await loadData(meta?.page ?? 1);
+        } catch (e) {
+          setError(errMsg(e));
+        }
+      },
+    });
   };
 
-  // RENDER MODAL DETAIL PROFIL & LEGALITAS PERUSAHAAN (SESUAI app/dashboard/company/page.tsx)
+  const filteredCandidates = candidates.filter((cand) => {
+    if (candidateActiveFilter === '1') return cand.is_active === 1;
+    if (candidateActiveFilter === '0') return cand.is_active !== 1;
+    return true;
+  });
+
+  // RENDER MODAL KONFIRMASI KUSTOM (PENGGANTI BROWSER CONFIRM)
+  const renderConfirmDialog = () => {
+    if (!confirmDialog) return null;
+    const isApprove = confirmDialog.variant === 'approve';
+    const isDanger = confirmDialog.variant === 'danger';
+
+    return (
+      <div
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+        onClick={() => !confirmProcessing && setConfirmDialog(null)}
+      >
+        <div
+          className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                isApprove
+                  ? 'bg-emerald-100 text-emerald-600'
+                  : isDanger
+                  ? 'bg-rose-100 text-rose-600'
+                  : 'bg-amber-100 text-amber-600'
+              }`}
+            >
+              {isApprove ? (
+                <CheckCircle2 className="h-6 w-6" />
+              ) : (
+                <AlertTriangle className="h-6 w-6" />
+              )}
+            </div>
+            <div className="flex-1">
+              <h3 className="text-base font-extrabold text-brand-dark">{confirmDialog.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{confirmDialog.message}</p>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={confirmProcessing}
+              onClick={() => setConfirmDialog(null)}
+              className="btn-outline px-4 py-2 text-xs"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={confirmProcessing}
+              onClick={executeConfirm}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 ${
+                isApprove
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : isDanger
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-amber-600 hover:bg-amber-700'
+              }`}
+            >
+              {confirmProcessing ? 'Memproses...' : confirmDialog.confirmLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // RENDER MODAL DETAIL PROFIL & LEGALITAS PERUSAHAAN
   const renderCompanyDetailModal = (c: Company) => {
     const raw = c as any;
     const logoSrc = resolveFileUrl(raw?.logo_path || raw?.logo_url || raw?.logo || '');
     const npwpDocUrl: string = raw?.npwp_path || '';
     const nibDocUrl: string = raw?.nib_path || '';
+    const picEmailVerified = Number(raw?.pic_email_verified ?? 1) === 1;
     const waUrl = c.phone ? formatWhatsAppUrl(c.phone) : '';
     const fullRegion = joinRegion([
       c.village_name,
@@ -320,12 +507,12 @@ export default function AdminPortalPage() {
                     Profil & Legalitas: {c.name}
                   </h2>
                   {c.is_verified === 1 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Terverifikasi
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Disetujui
                     </span>
                   ) : (
-                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
-                      Belum Verifikasi
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      <Clock className="h-3.5 w-3.5" /> Menunggu Persetujuan
                     </span>
                   )}
                 </div>
@@ -345,6 +532,30 @@ export default function AdminPortalPage() {
               <X className="h-5 w-5" />
             </button>
           </div>
+
+          {/* BANNER STATUS PERSETUJUAN JIKA MASIH PENDING */}
+          {c.is_verified !== 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-100/80 px-6 py-3">
+              <div className="text-xs text-amber-950">
+                <p className="font-bold">Akun perusahaan ini sedang menunggu persetujuan Admin.</p>
+                <p className="mt-0.5 text-amber-900">
+                  Status Email PIC:{' '}
+                  <strong>
+                    {picEmailVerified ? 'Sudah Terverifikasi (Siap Disetujui)' : 'Belum Diverifikasi PIC'}
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={approvingId === c.id || !picEmailVerified}
+                onClick={() => handleToggleCompanyVerify(c, true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {approvingId === c.id ? 'Memproses...' : 'Setujui Perusahaan Sekarang'}
+              </button>
+            </div>
+          )}
 
           {/* QUICK ACTION & STATUS PAKET BAR */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-6 py-3">
@@ -367,6 +578,16 @@ export default function AdminPortalPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {c.is_verified === 1 && (
+                <button
+                  type="button"
+                  disabled={approvingId === c.id}
+                  onClick={() => handleToggleCompanyVerify(c, false)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-100/80 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-200/80"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> Batalkan Verifikasi
+                </button>
+              )}
               {waUrl && (
                 <a
                   href={waUrl}
@@ -385,12 +606,12 @@ export default function AdminPortalPage() {
                 }}
                 className="btn px-3 py-1.5 text-xs"
               >
-                <Sliders className="mr-1.5 h-3.5 w-3.5" /> Atur Paket & Verifikasi
+                <Sliders className="mr-1.5 h-3.5 w-3.5" /> Atur Paket
               </button>
             </div>
           </div>
 
-          {/* MODAL BODY (SCROLLABLE - DISAMAKAN DENGAN HALAMAN PROFIL PERUSAHAAN) */}
+          {/* MODAL BODY */}
           <div className="space-y-5 overflow-y-auto px-6 py-5 text-xs">
             {/* 1. IDENTITAS & INFORMASI UMUM PERUSAHAAN */}
             <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
@@ -455,13 +676,16 @@ export default function AdminPortalPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                {/* NPWP */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <span className="text-slate-400">NPWP Perusahaan</span>
                   <p className="mt-0.5 font-bold text-slate-800">{formatNpwpDisplay(c.npwp)}</p>
                   <div className="mt-2.5">
                     {npwpDocUrl ? (
-                      <button type="button" onClick={() => openProtectedFile(npwpDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => openProtectedFile(npwpDocUrl).catch((e) => setError(errMsg(e)))}
+                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
+                      >
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NPWP
                       </button>
                     ) : (
@@ -470,13 +694,16 @@ export default function AdminPortalPage() {
                   </div>
                 </div>
 
-                {/* NIB */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <span className="text-slate-400">NIB (Nomor Induk Berusaha)</span>
                   <p className="mt-0.5 font-bold text-slate-800">{c.nib || '-'}</p>
                   <div className="mt-2.5">
                     {nibDocUrl ? (
-                      <button type="button" onClick={() => openProtectedFile(nibDocUrl).catch((e) => setError(errMsg(e)))} className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => openProtectedFile(nibDocUrl).catch((e) => setError(errMsg(e)))}
+                        className="btn-outline inline-flex items-center px-2.5 py-1 text-[11px]"
+                      >
                         <FileText className="mr-1.5 h-3.5 w-3.5 text-brand-blue" /> Lihat Dokumen NIB
                       </button>
                     ) : (
@@ -711,7 +938,11 @@ export default function AdminPortalPage() {
               )}
 
               {cand.cv_path && (
-                <button type="button" onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))} className="btn-outline px-3 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))}
+                  className="btn-outline px-3 py-1.5 text-xs"
+                >
                   <FileText className="mr-1.5 h-3.5 w-3.5" /> Buka CV
                 </button>
               )}
@@ -1050,14 +1281,18 @@ export default function AdminPortalPage() {
   };
 
   if (authLoading) {
-    return <div className="p-12 text-center text-sm text-slate-500">Memuat portal admin...</div>;
+    return (
+      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white p-12 text-center text-sm text-slate-500">
+        Memuat portal admin...
+      </div>
+    );
   }
 
   // LANGSUNG TAMPILKAN LOGIN ADMIN JIKA BELUM LOGIN
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-[85vh] items-center justify-center bg-slate-100 px-4">
-        <div className="card w-full max-w-md">
+      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white px-4 py-12">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-8 shadow-xl shadow-slate-200/50">
           <div className="flex flex-col items-center text-center">
             <Image
               src="/images/Logo Jalur Tumbuh.jpeg"
@@ -1066,18 +1301,18 @@ export default function AdminPortalPage() {
               height={36}
               className="h-9 w-auto object-contain"
             />
-            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-light px-3 py-1 text-xs font-bold text-brand-blue">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-brand-blue/20 bg-brand-light px-3 py-1 text-xs font-bold text-brand-blue">
               <ShieldCheck className="h-3.5 w-3.5" /> Portal Login Admin
             </span>
-            <h1 className="mt-2 text-xl font-extrabold text-brand-dark">Masuk Dashboard Admin</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <h1 className="mt-2.5 text-xl font-extrabold text-brand-dark">Masuk Dashboard Admin</h1>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
               Kelola data perusahaan, paket fitur berbayar, dan pendaftar kandidat.
             </p>
           </div>
 
-          {loginError && <div className="alert-error mt-4">{loginError}</div>}
+          {loginError && <div className="alert-error mt-5">{loginError}</div>}
 
-          <form onSubmit={handleAdminLogin} className="mt-5 space-y-4">
+          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
             <div>
               <label className="label">Email Admin</label>
               <input
@@ -1094,12 +1329,13 @@ export default function AdminPortalPage() {
               <input
                 type="password"
                 className="input"
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
-            <button type="submit" className="btn w-full" disabled={loginLoading}>
+            <button type="submit" className="btn w-full py-2.5 shadow-sm" disabled={loginLoading}>
               <LogIn className="mr-2 h-4 w-4" />
               {loginLoading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
             </button>
@@ -1111,382 +1347,582 @@ export default function AdminPortalPage() {
 
   // DASHBOARD ADMIN (2 MENU: PERUSAHAAN & KANDIDAT)
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:px-10">
-      {/* MODAL DETAIL PERUSAHAAN & KANDIDAT */}
-      {detailCompany && renderCompanyDetailModal(detailCompany)}
-      {detailCandidate && renderCandidateDetailModal(detailCandidate)}
+    <div className="min-h-[calc(100vh-140px)] bg-white">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:items-start lg:px-10">
+        {/* MODAL KONFIRMASI KUSTOM & DETAIL */}
+        {renderConfirmDialog()}
+        {detailCompany && renderCompanyDetailModal(detailCompany)}
+        {detailCandidate && renderCandidateDetailModal(detailCandidate)}
 
-      {/* SIDEBAR 2 MENU ADMIN */}
-      <aside className="w-full shrink-0 lg:w-64">
-        <div className="card space-y-1.5 p-3">
-          <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Menu Admin
-          </p>
-          <button
-            onClick={() => {
-              setActiveMenu('companies');
-              setQ('');
-            }}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-              activeMenu === 'companies'
-                ? 'bg-brand-blue text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Building2 className="h-4 w-4" /> Data Perusahaan
-          </button>
-          <button
-            onClick={() => {
-              setActiveMenu('candidates');
-              setQ('');
-            }}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-              activeMenu === 'candidates'
-                ? 'bg-brand-blue text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Users className="h-4 w-4" /> Data Kandidat
-          </button>
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT */}
-      <div className="flex-1 space-y-5">
-        <div className="card flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-extrabold text-brand-dark">
-              {activeMenu === 'companies'
-                ? 'Manajemen Data Perusahaan & Paket Fitur'
-                : 'Manajemen User Kandidat & Riwayat Lamaran'}
-            </h1>
-            <p className="text-xs text-slate-500">
-              {activeMenu === 'companies'
-                ? 'Atur paket berlangganan (Free/Pro/Enterprise), batas kuota lowongan, dan verifikasi perusahaan.'
-                : 'Lihat profil pendaftar kandidat beserta perusahaan mana saja yang mereka lamar.'}
+        {/* SIDEBAR 2 MENU ADMIN */}
+        <aside className="w-full shrink-0 lg:w-64">
+          <div className="card space-y-1.5 p-3">
+            <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Menu Admin
             </p>
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-            <input
-              className="input pl-9 text-xs"
-              placeholder={
+            <button
+              type="button"
+              onClick={() => switchMenu('companies')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                 activeMenu === 'companies'
-                  ? 'Cari perusahaan / NPWP / NIB...'
-                  : 'Cari nama / email / skill kandidat...'
-              }
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+                  ? 'bg-brand-blue text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Building2 className="h-4 w-4 shrink-0" /> Data Perusahaan
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMenu('candidates')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                activeMenu === 'candidates'
+                  ? 'bg-brand-blue text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Users className="h-4 w-4 shrink-0" /> Data Kandidat
+            </button>
           </div>
-        </div>
+        </aside>
 
-        {msg && <div className="alert-ok">{msg}</div>}
-        {error && <div className="alert-error">{error}</div>}
+        {/* MAIN CONTENT (min-w-0 agar flex item tidak melar/menyusut tidak konsisten) */}
+        <div className="min-w-0 flex-1 space-y-5">
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-extrabold text-brand-dark">
+                  {activeMenu === 'companies'
+                    ? 'Manajemen Data Perusahaan & Persetujuan Akun'
+                    : 'Manajemen User Kandidat & Riwayat Lamaran'}
+                </h1>
+                <p className="text-xs text-slate-500">
+                  {activeMenu === 'companies'
+                    ? 'Setujui pendaftaran perusahaan baru yang sudah verifikasi email, serta atur paket & kuota lowongan.'
+                    : 'Lihat profil pendaftar kandidat beserta perusahaan mana saja yang mereka lamar.'}
+                </p>
+              </div>
 
-        {/* MENU 1: DATA PERUSAHAAN */}
-        {activeMenu === 'companies' ? (
-          <div className="card overflow-hidden p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead className="border-b border-slate-200 bg-slate-50">
-                  <tr>
-                    <th className="th">Perusahaan & Legalitas</th>
-                    <th className="th">Lokasi & PIC</th>
-                    <th className="th">Paket & Kuota Fitur</th>
-                    <th className="th">Lowongan</th>
-                    <th className="th text-right">CRUD</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {loadingData ? (
-                    <tr>
-                      <td colSpan={5} className="td py-10 text-center text-slate-500">
-                        Memuat data perusahaan...
-                      </td>
-                    </tr>
-                  ) : companies.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="td py-10 text-center text-slate-500">
-                        Belum ada data perusahaan.
-                      </td>
-                    </tr>
-                  ) : (
-                    companies.map((c) => (
-                      <tr key={c.id} className="hover:bg-slate-50/70">
-                        <td className="td">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setDetailCompany(c)}
-                              className="text-left font-bold text-slate-800 hover:text-brand-blue hover:underline"
-                            >
-                              {c.name}
-                            </button>
-                            {c.is_verified === 1 && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
-                          </div>
-                          <p className="text-xs text-slate-500">
-                            NPWP: {formatNpwpDisplay(c.npwp)} · NIB: {c.nib || '-'}
-                          </p>
-                        </td>
-                        <td className="td text-xs">
-                          <p className="font-medium text-slate-700">
-                            {joinRegion([c.regency_name, c.province_name]) || 'Lokasi belum diisi'}
-                          </p>
-                          <p className="text-slate-500">PIC: {c.pic_emails || '-'}</p>
-                        </td>
-                        <td className="td">
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${planBadge[c.subscription_plan]}`}
-                          >
-                            {c.subscription_plan}
-                          </span>
-                          <p className="mt-1 text-xs text-slate-600">
-                            Maks Lowongan: <strong>{c.max_active_jobs}</strong> · Akses CV:{' '}
-                            <strong>{c.can_view_cv ? 'Buka' : 'Terkunci'}</strong>
-                          </p>
-                        </td>
-                        <td className="td text-xs font-semibold text-slate-700">
-                          {c.active_recruitments ?? 0} Aktif / {c.total_recruitments ?? 0} Total
-                        </td>
-                        <td className="td text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setDetailCompany(c)}
-                              className="btn px-2.5 py-1.5 text-xs"
-                              title="Lihat Detail Profil & Legalitas Perusahaan"
-                            >
-                              <Eye className="mr-1 h-3.5 w-3.5" /> Detail
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openCompanyFeatureModal(c)}
-                              className="btn-outline px-2.5 py-1.5 text-xs"
-                              title="Atur Paket & Fitur"
-                            >
-                              <Sliders className="mr-1 h-3.5 w-3.5" /> Atur Paket
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteCompany(c.id)}
-                              className="btn-danger px-2.5 py-1.5"
-                              title="Hapus Perusahaan"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <div className="relative w-full shrink-0 sm:w-72">
+                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  className="input pl-9 text-xs"
+                  placeholder={
+                    activeMenu === 'companies'
+                      ? 'Cari perusahaan / NPWP / NIB...'
+                      : 'Cari nama / email / skill kandidat...'
+                  }
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-        ) : (
-          /* MENU 2: DATA KANDIDAT & PERUSAHAAN YANG DILAMAR */
-          <div className="space-y-4">
-            {loadingData ? (
-              <div className="card text-center text-sm text-slate-500">Memuat data kandidat...</div>
-            ) : candidates.length === 0 ? (
-              <div className="card text-center text-sm text-slate-500">Belum ada pendaftar kandidat.</div>
+
+            {/* FILTER STATUS PERSETUJUAN KHUSUS MENU PERUSAHAAN */}
+            {activeMenu === 'companies' ? (
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <span className="text-xs font-semibold text-slate-500">Filter Status:</span>
+                {[
+                  { label: 'Semua Perusahaan', value: '' as const },
+                  { label: 'Menunggu Persetujuan', value: '0' as const },
+                  { label: 'Sudah Disetujui', value: '1' as const },
+                ].map((tab) => {
+                  const active = verifiedFilter === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      onClick={() => setVerifiedFilter(tab.value)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'border-brand-blue bg-brand-blue text-white shadow-2xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-brand-blue hover:text-brand-blue'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
             ) : (
-              candidates.map((cand) => (
-                <div key={cand.id} className="card space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-3">
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
-                        {cand.photo_path ? (
-                          <img
-                            src={resolveFileUrl(cand.photo_path)}
-                            alt={cand.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <User className="h-5 w-5 text-slate-400" />
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setDetailCandidate(cand)}
-                            className="text-left text-base font-bold text-brand-dark hover:text-brand-blue hover:underline"
-                          >
-                            {cand.name}
-                          </button>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              cand.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                            }`}
-                          >
-                            {cand.is_active ? 'Aktif' : 'Nonaktif'}
-                          </span>
-                        </div>
-                        {cand.headline && (
-                          <p className="text-xs font-medium text-brand-blue">{cand.headline}</p>
-                        )}
-                        <p className="text-xs text-slate-500">
-                          {cand.email} · {cand.phone || 'No HP -'} ·{' '}
-                          {titleCaseRegion(cand.province_name) || 'Domisili -'}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-700">
-                          Pendidikan:{' '}
-                          <strong>
-                            {cand.education_level
-                              ? `${cand.education_level} ${cand.institution}`
-                              : 'Belum dilengkapi'}
-                          </strong>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDetailCandidate(cand)}
-                        className="btn px-2.5 py-1.5 text-xs"
-                      >
-                        <Eye className="mr-1 h-3.5 w-3.5" /> Detail Profil
-                      </button>
-                      {cand.cv_path && (
-                        <button type="button" onClick={() => openProtectedFile(cand.cv_path as string).catch((e) => setError(errMsg(e)))} className="btn-outline px-2.5 py-1.5 text-xs">
-                          <FileText className="mr-1 h-3.5 w-3.5" /> CV
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => toggleCandidateActive(cand)}
-                        className="btn-outline px-2.5 py-1.5 text-xs"
-                      >
-                        {cand.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteCandidate(cand.id)}
-                        className="btn-danger px-2.5 py-1.5"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* DAFTAR PERUSAHAAN YANG DILAMAR KANDIDAT INI */}
-                  <div>
-                    <p className="text-xs font-bold uppercase text-slate-400">
-                      Perusahaan yang Dilamar ({cand.applications?.length ?? 0})
-                    </p>
-                    {cand.applications?.length ? (
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        {cand.applications.map((app) => (
-                          <div
-                            key={app.id}
-                            className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                          >
-                            <div>
-                              <p className="font-bold text-slate-800">{app.company_name}</p>
-                              <p className="text-slate-600">
-                                {app.job_title} · {dateID(app.applied_at)}
-                              </p>
-                            </div>
-                            <StatusBadge status={app.status} />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-1 text-xs text-slate-500">
-                        Kandidat ini belum melamar ke perusahaan mana pun.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))
+              /* FILTER STATUS AKUN KHUSUS MENU KANDIDAT */
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <span className="text-xs font-semibold text-slate-500">Filter Status:</span>
+                {[
+                  { label: 'Semua Kandidat', value: '' as const },
+                  { label: 'Akun Aktif', value: '1' as const },
+                  { label: 'Akun Nonaktif', value: '0' as const },
+                ].map((tab) => {
+                  const active = candidateActiveFilter === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      onClick={() => setCandidateActiveFilter(tab.value)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'border-brand-blue bg-brand-blue text-white shadow-2xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-brand-blue hover:text-brand-blue'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
-        )}
 
-        <Pagination meta={meta} onPage={(p) => loadData(p)} />
-      </div>
+          {msg && <div className="alert-ok">{msg}</div>}
+          {error && <div className="alert-error">{error}</div>}
 
-      {/* MODAL ATUR PAKET & BATASAN FITUR PERUSAHAAN */}
-      {editingCompany && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <form onSubmit={saveCompanyFeatures} className="card w-full max-w-md space-y-4">
-            <h2 className="text-lg font-extrabold text-brand-dark">
-              Atur Paket & Fitur: {editingCompany.name}
-            </h2>
-            <p className="text-xs text-slate-500">
-              Buka atau batasi fitur perusahaan sesuai paket langganan berbayar.
-            </p>
+          {/* TABEL DATA (PROPORSIONAL & TIDAK MELUBER) */}
+          <div className="card overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              {activeMenu === 'companies' ? (
+                <table className="w-full min-w-[960px] border-collapse">
+                  <colgroup>
+                    <col className="w-[26%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[20%]" />
+                    <col className="w-[11%]" />
+                    <col className="w-[21%]" />
+                  </colgroup>
+                  <thead className="border-b border-slate-200 bg-slate-50">
+                    <tr>
+                      <th className="th">Perusahaan & Legalitas</th>
+                      <th className="th">Status Akun & PIC</th>
+                      <th className="th">Paket & Kuota Fitur</th>
+                      <th className="th">Lowongan</th>
+                      <th className="th text-right">Aksi & CRUD</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200/80">
+                    {loadingData ? (
+                      <tr>
+                        <td colSpan={5} className="td py-10 text-center text-slate-500">
+                          Memuat data perusahaan...
+                        </td>
+                      </tr>
+                    ) : companies.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="td py-10 text-center text-slate-500">
+                          Belum ada data perusahaan pada filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      companies.map((c) => {
+                        const picEmailVerified = Number((c as any).pic_email_verified ?? 1) === 1;
+                        const isPending = c.is_verified !== 1;
 
-            <div>
-              <label className="label">Paket Langganan</label>
-              <select
-                className="input"
-                value={plan}
-                onChange={(e) => {
-                  const val = e.target.value as 'free' | 'pro' | 'enterprise';
-                  setPlan(val);
-                  if (val === 'free') setMaxJobs(3);
-                  if (val === 'pro') setMaxJobs(20);
-                  if (val === 'enterprise') setMaxJobs(999);
-                }}
-              >
-                <option value="free">FREE (Umum / Dasar)</option>
-                <option value="pro">PRO (Berbayar Menengah)</option>
-                <option value="enterprise">ENTERPRISE (Unlimited)</option>
-              </select>
+                        return (
+                          <tr
+                            key={c.id}
+                            className={
+                              isPending
+                                ? 'bg-amber-50/90 shadow-[inset_4px_0_0_0_#f59e0b] transition hover:bg-amber-100/70'
+                                : 'transition hover:bg-slate-50/80'
+                            }
+                          >
+                            <td className="td align-top break-words">
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailCompany(c)}
+                                  className="text-left font-bold text-slate-900 hover:text-brand-blue hover:underline"
+                                >
+                                  {c.name}
+                                </button>
+                                {c.is_verified === 1 && (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-600">
+                                NPWP: {formatNpwpDisplay(c.npwp)} · NIB: {c.nib || '-'}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                {joinRegion([c.regency_name, c.province_name]) || 'Lokasi belum diisi'}
+                              </p>
+                            </td>
+
+                            <td className="td align-top break-words text-xs">
+                              {c.is_verified === 1 ? (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                  <CheckCircle2 className="h-3 w-3 shrink-0" /> Disetujui
+                                </span>
+                              ) : (
+                                <div className="space-y-1">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                    <Clock className="h-3 w-3 shrink-0 text-amber-700" /> Menunggu Persetujuan
+                                  </span>
+                                  <p
+                                    className={`text-[11px] font-semibold ${
+                                      picEmailVerified ? 'text-emerald-700' : 'text-rose-600'
+                                    }`}
+                                  >
+                                    {picEmailVerified ? '✓ Email PIC Terverifikasi' : '✕ Email PIC Belum Verif'}
+                                  </p>
+                                </div>
+                              )}
+                              <p className="mt-1 break-all text-[11px] text-slate-600">
+                                PIC: {c.pic_emails || '-'}
+                              </p>
+                            </td>
+
+                            <td className="td align-top">
+                              <span
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${planBadge[c.subscription_plan]}`}
+                              >
+                                {c.subscription_plan}
+                              </span>
+                              <p className="mt-1.5 text-xs text-slate-600">
+                                Maks Lowongan: <strong>{c.max_active_jobs}</strong> · Akses CV:{' '}
+                                <strong>{c.can_view_cv ? 'Buka' : 'Terkunci'}</strong>
+                              </p>
+                            </td>
+
+                            <td className="td align-top whitespace-nowrap text-xs font-semibold text-slate-700">
+                              {c.active_recruitments ?? 0} Aktif / {c.total_recruitments ?? 0} Total
+                            </td>
+
+                            <td className="td align-top text-right">
+                              <div className="flex flex-col items-end gap-1.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {isPending && (
+                                    <button
+                                      type="button"
+                                      disabled={approvingId === c.id || !picEmailVerified}
+                                      onClick={() => handleToggleCompanyVerify(c, true)}
+                                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                      title={
+                                        picEmailVerified
+                                          ? 'Setujui pendaftaran perusahaan ini'
+                                          : 'Menunggu PIC memverifikasi email terlebih dahulu'
+                                      }
+                                    >
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      {approvingId === c.id ? '...' : 'Setujui'}
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailCompany(c)}
+                                    className="btn inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                    title="Lihat Detail Profil & Legalitas Perusahaan"
+                                  >
+                                    <Eye className="mr-1 h-3.5 w-3.5" /> Detail
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openCompanyFeatureModal(c)}
+                                    className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1 text-[11px]"
+                                    title="Atur Paket & Fitur"
+                                  >
+                                    <Sliders className="mr-1 h-3 w-3" /> Atur Paket
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteCompany(c)}
+                                    className="btn-danger px-2 py-1"
+                                    title="Hapus Perusahaan"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full min-w-[960px] border-collapse">
+                  <colgroup>
+                    <col className="w-[26%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[20%]" />
+                    <col className="w-[11%]" />
+                    <col className="w-[21%]" />
+                  </colgroup>
+                  <thead className="border-b border-slate-200 bg-slate-50">
+                    <tr>
+                      <th className="th">Kandidat & Kontak</th>
+                      <th className="th">Status & Pendidikan</th>
+                      <th className="th">Riwayat Lamaran</th>
+                      <th className="th">Terdaftar</th>
+                      <th className="th text-right">Aksi & CRUD</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200/80">
+                    {loadingData ? (
+                      <tr>
+                        <td colSpan={5} className="td py-10 text-center text-slate-500">
+                          Memuat data kandidat...
+                        </td>
+                      </tr>
+                    ) : filteredCandidates.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="td py-10 text-center text-slate-500">
+                          Belum ada data kandidat pada filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredCandidates.map((cand) => {
+                        const isInactive = cand.is_active !== 1;
+                        const appCount = cand.applications?.length ?? 0;
+
+                        return (
+                          <tr
+                            key={cand.id}
+                            className={
+                              isInactive
+                                ? 'bg-rose-50/40 shadow-[inset_4px_0_0_0_#fb7185] transition hover:bg-rose-50/70'
+                                : 'transition hover:bg-slate-50/80'
+                            }
+                          >
+                            {/* KOLOM 1: KANDIDAT & KONTAK */}
+                            <td className="td align-top break-words">
+                              <div className="flex items-start gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+                                  {cand.photo_path ? (
+                                    <img
+                                      src={resolveFileUrl(cand.photo_path)}
+                                      alt={cand.name}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <User className="h-4 w-4 text-slate-400" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailCandidate(cand)}
+                                    className="text-left font-bold text-slate-900 hover:text-brand-blue hover:underline"
+                                  >
+                                    {cand.name}
+                                  </button>
+                                  {cand.headline && (
+                                    <p className="truncate text-[11px] font-semibold text-brand-blue">
+                                      {cand.headline}
+                                    </p>
+                                  )}
+                                  <p className="mt-0.5 break-all text-xs text-slate-600">
+                                    {cand.email} · {cand.phone || 'No HP -'}
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] text-slate-500">
+                                    {titleCaseRegion(cand.province_name) || 'Domisili belum diisi'}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* KOLOM 2: STATUS & PENDIDIKAN */}
+                            <td className="td align-top break-words text-xs">
+                              {cand.is_active === 1 ? (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                  <CheckCircle2 className="h-3 w-3 shrink-0" /> Aktif
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                  <XCircle className="h-3 w-3 shrink-0" /> Nonaktif
+                                </span>
+                              )}
+                              <p className="mt-1.5 font-semibold text-slate-700">
+                                {cand.education_level || 'Pendidikan -'}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {cand.institution || 'Institusi belum diisi'}
+                              </p>
+                            </td>
+
+                            {/* KOLOM 3: RIWAYAT LAMARAN */}
+                            <td className="td align-top text-xs">
+                              {appCount > 0 ? (
+                                <div className="space-y-1.5">
+                                  <span className="inline-block rounded-md bg-brand-light px-2 py-0.5 text-[11px] font-bold text-brand-blue">
+                                    {appCount} Lamaran
+                                  </span>
+                                  <div className="space-y-1">
+                                    {cand.applications.slice(0, 2).map((app) => (
+                                      <div
+                                        key={app.id}
+                                        className="flex items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px]"
+                                      >
+                                        <span className="truncate font-semibold text-slate-700">
+                                          {app.company_name}
+                                        </span>
+                                        <StatusBadge status={app.status} />
+                                      </div>
+                                    ))}
+                                    {appCount > 2 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setDetailCandidate(cand)}
+                                        className="text-[11px] font-semibold text-brand-blue hover:underline"
+                                      >
+                                        +{appCount - 2} lamaran lainnya...
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400">Belum melamar</span>
+                              )}
+                            </td>
+
+                            {/* KOLOM 4: TANGGAL TERDAFTAR */}
+                            <td className="td align-top whitespace-nowrap text-xs font-semibold text-slate-700">
+                              {dateID(cand.created_at)}
+                            </td>
+
+                            {/* KOLOM 5: AKSI & CRUD */}
+                            <td className="td align-top text-right">
+                              <div className="flex flex-col items-end gap-1.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {cand.cv_path && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openProtectedFile(cand.cv_path as string).catch((e) =>
+                                          setError(errMsg(e))
+                                        )
+                                      }
+                                      className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                      title="Buka File CV Kandidat"
+                                    >
+                                      <FileText className="mr-1 h-3.5 w-3.5" /> CV
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailCandidate(cand)}
+                                    className="btn inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                    title="Lihat Detail Profil Kandidat"
+                                  >
+                                    <Eye className="mr-1 h-3.5 w-3.5" /> Detail
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCandidateActive(cand)}
+                                    className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1 text-[11px]"
+                                    title={
+                                      cand.is_active
+                                        ? 'Nonaktifkan akun kandidat ini'
+                                        : 'Aktifkan kembali akun kandidat ini'
+                                    }
+                                  >
+                                    {cand.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteCandidate(cand)}
+                                    className="btn-danger px-2 py-1"
+                                    title="Hapus Kandidat"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
+          </div>
 
-            <div>
-              <label className="label">Batas Maksimal Lowongan Aktif</label>
-              <input
-                type="number"
-                className="input"
-                min={0}
-                value={maxJobs}
-                onChange={(e) => setMaxJobs(Number(e.target.value))}
-                required
-              />
-            </div>
-
-            <div className="space-y-2 pt-1 text-sm">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={canViewCv}
-                  onChange={(e) => setCanViewCv(e.target.checked)}
-                />
-                <span>Izinkan Akses Unduh CV Kandidat</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={isVerified}
-                  onChange={(e) => setIsVerified(e.target.checked)}
-                />
-                <span>Status Perusahaan Terverifikasi (Centang Hijau)</span>
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3">
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => setEditingCompany(null)}
-              >
-                Batal
-              </button>
-              <button type="submit" className="btn">
-                Simpan Pengaturan
-              </button>
-            </div>
-          </form>
+          <Pagination meta={meta} onPage={(p) => loadData(p)} />
         </div>
-      )}
+
+        {/* MODAL ATUR PAKET & BATASAN FITUR PERUSAHAAN */}
+        {editingCompany && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <form onSubmit={saveCompanyFeatures} className="card w-full max-w-md space-y-4">
+              <h2 className="text-lg font-extrabold text-brand-dark">
+                Atur Paket & Fitur: {editingCompany.name}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Buka atau batasi fitur perusahaan sesuai paket langganan berbayar.
+              </p>
+
+              <div>
+                <label className="label">Paket Langganan</label>
+                <select
+                  className="input"
+                  value={plan}
+                  onChange={(e) => {
+                    const val = e.target.value as 'free' | 'pro' | 'enterprise';
+                    setPlan(val);
+                    if (val === 'free') setMaxJobs(3);
+                    if (val === 'pro') setMaxJobs(20);
+                    if (val === 'enterprise') setMaxJobs(999);
+                  }}
+                >
+                  <option value="free">FREE (Umum / Dasar)</option>
+                  <option value="pro">PRO (Berbayar Menengah)</option>
+                  <option value="enterprise">ENTERPRISE (Unlimited)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="label">Batas Maksimal Lowongan Aktif</label>
+                <input
+                  type="number"
+                  className="input"
+                  min={0}
+                  value={maxJobs}
+                  onChange={(e) => setMaxJobs(Number(e.target.value))}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2 pt-1 text-sm">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={canViewCv}
+                    onChange={(e) => setCanViewCv(e.target.checked)}
+                  />
+                  <span>Izinkan Akses Unduh CV Kandidat</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isVerified}
+                    onChange={(e) => setIsVerified(e.target.checked)}
+                  />
+                  <span>Setujui & Verifikasi Perusahaan (Centang Hijau)</span>
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setEditingCompany(null)}
+                >
+                  Batal
+                </button>
+                <button type="submit" className="btn">
+                  Simpan Pengaturan
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

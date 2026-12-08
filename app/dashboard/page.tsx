@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Building2, Edit3, Eye, Plus, Trash2, Users } from 'lucide-react';
+import { Building2, Clock, Edit3, Eye, LogOut, Plus, RefreshCw, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { api, errMsg, qs } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { dateID, titleCaseRegion } from '@/lib/format';
 import { Meta, Recruitment } from '@/lib/types';
 import Pagination from '@/components/Pagination';
@@ -10,10 +11,15 @@ import RoleGuard from '@/components/RoleGuard';
 import StatusBadge from '@/components/StatusBadge';
 
 export default function CompanyDashboardPage() {
+  const { user, loading: authLoading, refreshUser, logout } = useAuth();
   const [jobs, setJobs] = useState<Recruitment[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [error, setError] = useState('');
+
+  const isPendingCompany =
+    user?.role === 'company' && !user.companies.some((c) => c.isVerified);
 
   const loadJobs = useCallback(async (page = 1) => {
     setLoading(true);
@@ -36,8 +42,19 @@ export default function CompanyDashboardPage() {
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (isPendingCompany) {
+      setLoading(false);
+      return;
+    }
     loadJobs(1);
-  }, [loadJobs]);
+  }, [authLoading, isPendingCompany, loadJobs]);
+
+  const handleCheckApproval = async () => {
+    setCheckingStatus(true);
+    await refreshUser();
+    setCheckingStatus(false);
+  };
 
   const handleDelete = async (id: number) => {
     if (!confirm('Hapus lowongan ini beserta data lamarannya?')) return;
@@ -48,6 +65,36 @@ export default function CompanyDashboardPage() {
       setError(errMsg(e));
     }
   };
+
+  if (!authLoading && isPendingCompany) {
+    const companyName = user?.companies?.[0]?.companyName || 'Perusahaan Anda';
+    return (
+      <RoleGuard roles={['company', 'admin', 'super_admin']}>
+        <div className="mx-auto max-w-2xl px-4 py-14">
+          <div className="card text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+              <Clock className="h-7 w-7" />
+            </div>
+
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+              <ShieldAlert className="h-3.5 w-3.5" /> Status Akun: Menunggu Persetujuan Admin (Pending)
+            </span>
+
+            <h1 className="mt-4 text-xl font-extrabold text-brand-dark">
+              Akun {companyName} Sedang Ditinjau
+            </h1>
+
+            <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-600">
+              Terima kasih telah mendaftar dan memverifikasi email perusahaan Anda. Saat ini tim Admin sedang memverifikasi legalitas dan data perusahaan Anda.
+              Selama masa peninjauan, Anda belum dapat mengakses fitur dashboard, mengubah profil, maupun memposting lowongan pekerjaan.
+            </p>
+
+            
+          </div>
+        </div>
+      </RoleGuard>
+    );
+  }
 
   return (
     <RoleGuard roles={['company', 'admin', 'super_admin']}>

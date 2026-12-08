@@ -28,22 +28,18 @@ export function middleware(req: NextRequest) {
   const exp = token ? decodeJwtExp(token) : null;
   const isAuthenticated = Boolean(token && role && exp && exp * 1000 > Date.now());
 
-  // 1. Proteksi halaman Super Admin
+  // 1. Halaman Super Admin: biarkan tampil form login internal jika belum login,
+  // tapi tolak jika sudah login dengan role selain super_admin
   if (pathname.startsWith('/superadmin')) {
-    if (!isAuthenticated) {
-      return NextResponse.redirect(new URL('/login', req.url));
-    }
-    if (role !== 'super_admin') {
+    if (isAuthenticated && role !== 'super_admin') {
       return NextResponse.redirect(new URL(HOME_BY_ROLE[role!] || '/', req.url));
     }
   }
 
-  // 2. Proteksi halaman Admin
+  // 2. Halaman Admin: biarkan tampil form login internal jika belum login,
+  // tapi tolak jika sudah login dengan role selain admin / super_admin
   if (pathname.startsWith('/admin')) {
-    if (!isAuthenticated) {
-      return NextResponse.redirect(new URL('/login', req.url));
-    }
-    if (role !== 'admin' && role !== 'super_admin') {
+    if (isAuthenticated && role !== 'admin' && role !== 'super_admin') {
       return NextResponse.redirect(new URL(HOME_BY_ROLE[role!] || '/', req.url));
     }
   }

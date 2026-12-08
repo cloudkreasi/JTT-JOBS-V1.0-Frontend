@@ -4,6 +4,7 @@ export interface CompanyMembership {
   companyId: number;
   companyName: string;
   memberRole: 'owner' | 'recruiter';
+  isVerified: boolean;
 }
 
 export interface User {
@@ -101,6 +102,7 @@ export interface Company {
   total_recruitments?: number;
   active_recruitments?: number;
   pic_emails?: string | null;
+  pic_email_verified?: number;
 }
 
 export interface CandidateProfile {
