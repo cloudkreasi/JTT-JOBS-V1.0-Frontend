@@ -25,7 +25,6 @@ function LoginContent() {
     try {
       const user = await login(email, password, 'public');
 
-      // Validasi kecocokan role dengan portal login yang sedang dibuka
       if (isCompany && user.role !== 'company') {
         logout();
         setError(
@@ -57,7 +56,6 @@ function LoginContent() {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="card">
-        {/* Badge identitas portal (terpisah tegas antara Kandidat dan Perusahaan) */}
         <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-3 py-1 text-xs font-bold text-brand-blue">
           {isCompany ? (
             <>
@@ -106,6 +104,14 @@ function LoginContent() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <div className="mt-1.5 text-right">
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-brand-blue hover:underline"
+              >
+                Lupa password?
+              </Link>
+            </div>
           </div>
 
           <button type="submit" className="btn w-full" disabled={loading}>
