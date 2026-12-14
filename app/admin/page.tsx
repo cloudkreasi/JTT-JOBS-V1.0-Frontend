@@ -1494,16 +1494,16 @@ export default function AdminPortalPage() {
           {msg && <div className="alert-ok">{msg}</div>}
           {error && <div className="alert-error">{error}</div>}
 
-          {/* TABEL DATA (PROPORSIONAL & TIDAK MELUBER) */}
+        {/* TABEL DATA */}
           <div className="card overflow-hidden p-0">
-            <div className="overflow-x-auto">
+            <div className="w-full">
               {activeMenu === 'companies' ? (
-                <table className="w-full min-w-[820px] border-collapse [&_.td]:px-3 [&_.th]:px-3">
+                <table className="w-full table-fixed border-collapse [&_.td]:px-2.5 [&_.th]:px-2.5">
                   <colgroup>
-                    <col className="w-[28%]" />
-                    <col className="w-[22%]" />
-                    <col className="w-[19%]" />
-                    <col className="w-[12%]" />
+                    <col className="w-[27%]" />
+                    <col className="w-[23%]" />
+                    <col className="w-[18%]" />
+                    <col className="w-[13%]" />
                     <col className="w-[19%]" />
                   </colgroup>
                   <thead className="border-b border-slate-200 bg-slate-50">
@@ -1543,7 +1543,7 @@ export default function AdminPortalPage() {
                             }
                           >
                             <td className="td align-top break-words">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-start gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setDetailCompany(c)}
@@ -1552,7 +1552,7 @@ export default function AdminPortalPage() {
                                   {c.name}
                                 </button>
                                 {c.is_verified === 1 && (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                                 )}
                               </div>
                               <p className="mt-1 text-xs text-slate-600">NPWP: {formatNpwpDisplay(c.npwp)}</p>
@@ -1564,12 +1564,12 @@ export default function AdminPortalPage() {
 
                             <td className="td align-top break-words text-xs">
                               {c.is_verified === 1 ? (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                                   <CheckCircle2 className="h-3 w-3 shrink-0" /> Disetujui
                                 </span>
                               ) : (
                                 <div className="space-y-1">
-                                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
                                     <Clock className="h-3 w-3 shrink-0 text-amber-700" /> Menunggu Persetujuan
                                   </span>
                                   <p
@@ -1586,9 +1586,9 @@ export default function AdminPortalPage() {
                               </p>
                             </td>
 
-                            <td className="td align-top">
+                            <td className="td align-top break-words">
                               <span
-                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${planBadge[c.subscription_plan]}`}
+                                className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase ${planBadge[c.subscription_plan]}`}
                               >
                                 {c.subscription_plan}
                               </span>
@@ -1597,26 +1597,26 @@ export default function AdminPortalPage() {
                               </p>
                             </td>
 
-                            <td className="td align-top whitespace-nowrap text-xs font-semibold text-slate-700">
+                            <td className="td align-top break-words text-xs font-semibold text-slate-700">
                               {c.active_recruitments ?? 0} Aktif / {c.total_recruitments ?? 0} Total
                             </td>
 
                             <td className="td align-top text-right">
                               <div className="flex flex-col items-end gap-1.5">
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex flex-wrap items-center justify-end gap-1">
                                   {isPending && (
                                     <button
                                       type="button"
                                       disabled={approvingId === c.id || !picEmailVerified}
                                       onClick={() => handleToggleCompanyVerify(c, true)}
-                                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                                       title={
                                         picEmailVerified
                                           ? 'Setujui pendaftaran perusahaan ini'
                                           : 'Menunggu PIC memverifikasi email terlebih dahulu'
                                       }
                                     >
-                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                       {approvingId === c.id ? '...' : 'Setujui'}
                                     </button>
                                   )}
@@ -1624,21 +1624,21 @@ export default function AdminPortalPage() {
                                   <button
                                     type="button"
                                     onClick={() => setDetailCompany(c)}
-                                    className="btn inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                    className="btn inline-flex items-center px-2 py-1 text-[11px]"
                                     title="Lihat Detail Profil & Legalitas Perusahaan"
                                   >
-                                    <Eye className="mr-1 h-3.5 w-3.5" /> Detail
+                                    <Eye className="mr-1 h-3.5 w-3.5 shrink-0" /> Detail
                                   </button>
                                 </div>
 
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex flex-wrap items-center justify-end gap-1">
                                   <button
                                     type="button"
                                     onClick={() => openCompanyFeatureModal(c)}
-                                    className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1 text-[11px]"
+                                    className="btn-outline inline-flex items-center px-2 py-1 text-[11px]"
                                     title="Atur Paket & Fitur"
                                   >
-                                    <Sliders className="mr-1 h-3 w-3" /> Atur Paket
+                                    <Sliders className="mr-1 h-3 w-3 shrink-0" /> Paket
                                   </button>
                                   <button
                                     type="button"
@@ -1658,11 +1658,11 @@ export default function AdminPortalPage() {
                   </tbody>
                 </table>
               ) : (
-                <table className="w-full min-w-[820px] border-collapse [&_.td]:px-3 [&_.th]:px-3">
+                <table className="w-full table-fixed border-collapse [&_.td]:px-2.5 [&_.th]:px-2.5">
                   <colgroup>
-                    <col className="w-[28%]" />
-                    <col className="w-[22%]" />
-                    <col className="w-[19%]" />
+                    <col className="w-[27%]" />
+                    <col className="w-[21%]" />
+                    <col className="w-[21%]" />
                     <col className="w-[12%]" />
                     <col className="w-[19%]" />
                   </colgroup>
@@ -1704,8 +1704,8 @@ export default function AdminPortalPage() {
                           >
                             {/* KOLOM 1: KANDIDAT & KONTAK */}
                             <td className="td align-top break-words">
-                              <div className="flex items-start gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+                              <div className="flex items-start gap-2.5">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
                                   {cand.photo_path ? (
                                     <img
                                       src={resolveFileUrl(cand.photo_path)}
@@ -1730,10 +1730,10 @@ export default function AdminPortalPage() {
                                     </p>
                                   )}
                                   <p className="mt-0.5 break-all text-xs text-slate-600">
-                                    {cand.email} · {cand.phone || 'No HP -'}
+                                    {cand.email}
                                   </p>
-                                  <p className="mt-0.5 text-[11px] text-slate-500">
-                                    {titleCaseRegion(cand.province_name) || 'Domisili belum diisi'}
+                                  <p className="text-[11px] text-slate-500">
+                                    {cand.phone || 'No HP -'} · {titleCaseRegion(cand.province_name) || 'Domisili -'}
                                   </p>
                                 </div>
                               </div>
@@ -1742,11 +1742,11 @@ export default function AdminPortalPage() {
                             {/* KOLOM 2: STATUS & PENDIDIKAN */}
                             <td className="td align-top break-words text-xs">
                               {cand.is_active === 1 ? (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                                   <CheckCircle2 className="h-3 w-3 shrink-0" /> Aktif
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
                                   <XCircle className="h-3 w-3 shrink-0" /> Nonaktif
                                 </span>
                               )}
@@ -1759,7 +1759,7 @@ export default function AdminPortalPage() {
                             </td>
 
                             {/* KOLOM 3: RIWAYAT LAMARAN */}
-                            <td className="td align-top text-xs">
+                            <td className="td align-top break-words text-xs">
                               {appCount > 0 ? (
                                 <div className="space-y-1.5">
                                   <span className="inline-block rounded-md bg-brand-light px-2 py-0.5 text-[11px] font-bold text-brand-blue">
@@ -1769,7 +1769,7 @@ export default function AdminPortalPage() {
                                     {cand.applications.slice(0, 2).map((app) => (
                                       <div
                                         key={app.id}
-                                        className="flex items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px]"
+                                        className="flex flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px]"
                                       >
                                         <span className="truncate font-semibold text-slate-700">
                                           {app.company_name}
@@ -1783,7 +1783,7 @@ export default function AdminPortalPage() {
                                         onClick={() => setDetailCandidate(cand)}
                                         className="text-[11px] font-semibold text-brand-blue hover:underline"
                                       >
-                                        +{appCount - 2} lamaran lainnya...
+                                        +{appCount - 2} lainnya...
                                       </button>
                                     )}
                                   </div>
@@ -1794,14 +1794,14 @@ export default function AdminPortalPage() {
                             </td>
 
                             {/* KOLOM 4: TANGGAL TERDAFTAR */}
-                            <td className="td align-top whitespace-nowrap text-xs font-semibold text-slate-700">
+                            <td className="td align-top break-words text-xs font-semibold text-slate-700">
                               {dateID(cand.created_at)}
                             </td>
 
                             {/* KOLOM 5: AKSI & CRUD */}
                             <td className="td align-top text-right">
                               <div className="flex flex-col items-end gap-1.5">
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex flex-wrap items-center justify-end gap-1">
                                   {cand.cv_path && (
                                     <button
                                       type="button"
@@ -1810,34 +1810,34 @@ export default function AdminPortalPage() {
                                           setError(errMsg(e))
                                         )
                                       }
-                                      className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                      className="btn-outline inline-flex items-center px-2 py-1 text-[11px]"
                                       title="Buka File CV Kandidat"
                                     >
-                                      <FileText className="mr-1 h-3.5 w-3.5" /> CV
+                                      <FileText className="mr-1 h-3.5 w-3.5 shrink-0" /> CV
                                     </button>
                                   )}
                                   <button
                                     type="button"
                                     onClick={() => setDetailCandidate(cand)}
-                                    className="btn inline-flex items-center whitespace-nowrap px-2.5 py-1.5 text-xs"
+                                    className="btn inline-flex items-center px-2 py-1 text-[11px]"
                                     title="Lihat Detail Profil Kandidat"
                                   >
-                                    <Eye className="mr-1 h-3.5 w-3.5" /> Detail
+                                    <Eye className="mr-1 h-3.5 w-3.5 shrink-0" /> Detail
                                   </button>
                                 </div>
 
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex flex-wrap items-center justify-end gap-1">
                                   <button
                                     type="button"
                                     onClick={() => toggleCandidateActive(cand)}
-                                    className="btn-outline inline-flex items-center whitespace-nowrap px-2.5 py-1 text-[11px]"
+                                    className="btn-outline inline-flex items-center px-2 py-1 text-[11px]"
                                     title={
                                       cand.is_active
                                         ? 'Nonaktifkan akun kandidat ini'
                                         : 'Aktifkan kembali akun kandidat ini'
                                     }
                                   >
-                                    {cand.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                    {cand.is_active ? 'Nonaktif' : 'Aktifkan'}
                                   </button>
                                   <button
                                     type="button"
