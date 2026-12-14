@@ -15,7 +15,6 @@ import {
   Send,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   TrendingUp,
   Users,
   Zap,
@@ -174,7 +173,7 @@ export default function HomePage() {
   return (
     <div className="w-full bg-white text-slate-800">
       {/* 1. HERO SECTION BIRU-PUTIH CERAH */}
-     <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#DCEBFF] py-12 sm:py-16 lg:py-20">
+      <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#DCEBFF] py-12 sm:py-16 lg:py-20">
         <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-sky-200/45 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 right-0 h-96 w-96 rounded-full bg-blue-200/45 blur-3xl" />
 
@@ -182,11 +181,6 @@ export default function HomePage() {
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Kolom Kiri: Headline & Search */}
             <div className="lg:col-span-8">
-              {/* <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/90 bg-white/95 px-4 py-1.5 text-xs font-semibold text-brand-blue shadow-xs">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                <span>Portal Karier & Rekrutmen Terpadu</span>
-              </div> */}
-
               <h1 className="mt-5 text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-[52px]">
                 Temukan Jalur Karier yang{" "}
                 <span className="bg-gradient-to-r from-brand-blue to-sky-500 bg-clip-text text-transparent">
@@ -200,7 +194,7 @@ export default function HomePage() {
                 lamaran dalam hitungan menit.
               </p>
 
-              {/* Kotak Pencarian (Dikecilkan agar 1 baris) */}
+              {/* Kotak Pencarian */}
               <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-2.5 shadow-xl shadow-blue-900/5">
                 <div className="flex flex-col gap-1.5 md:flex-row md:items-center">
                   <div className="relative min-w-0 flex-[1.2]">
@@ -320,28 +314,6 @@ export default function HomePage() {
                     <span>1x lengkapi profil & CV untuk semua posisi</span>
                   </div>
                 </div>
-
-                {/* Statistik Lowongan Aktif & Bidang Industri disembunyikan sementara */}
-                {/*
-                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-                  <div>
-                    <p className="text-2xl font-extrabold text-brand-blue">
-                      {meta?.total ?? 0}
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-400">
-                      Lowongan Aktif
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-extrabold text-slate-800">
-                      {categories.length || 6}+
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-400">
-                      Bidang Industri
-                    </p>
-                  </div>
-                </div>
-                */}
               </div>
             </div>
           </div>
@@ -425,10 +397,11 @@ export default function HomePage() {
                 {jobs.map((job) => {
                   const companyLogo = getCompanyLogoSrc(job);
                   const jobSlug = job.slug || String(job.id);
+                  const companySlug = (job as any).company_slug || String(job.company_id);
                   return (
                     <div
                       key={job.id}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 sm:p-6"
+                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 sm:p-6"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -443,7 +416,11 @@ export default function HomePage() {
 
                         {/* LOGO PERUSAHAAN + JUDUL LOWONGAN & NAMA PERUSAHAAN */}
                         <div className="mt-4 flex items-start gap-3.5">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50">
+                          <Link
+                            href={`/companies/${companySlug}`}
+                            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50 transition hover:border-brand-blue"
+                            title={`Lihat profil ${job.company_name}`}
+                          >
                             {companyLogo ? (
                               <img
                                 src={companyLogo}
@@ -453,19 +430,23 @@ export default function HomePage() {
                             ) : (
                               <Building2 className="h-5 w-5 text-slate-400" />
                             )}
-                          </div>
+                          </Link>
 
                           <div className="min-w-0 flex-1">
                             <Link href={`/jobs/${jobSlug}`} className="block">
-                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 transition group-hover:text-brand-blue sm:text-lg">
+                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 sm:text-lg">
                                 {job.title}
                               </h3>
                             </Link>
 
                             <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-600 sm:text-sm">
-                              <span className="line-clamp-1">
+                              <Link
+                                href={`/companies/${companySlug}`}
+                                className="line-clamp-1 transition hover:text-brand-blue hover:underline"
+                                title={`Lihat detail perusahaan ${job.company_name}`}
+                              >
                                 {job.company_name}
-                              </span>
+                              </Link>
                               {job.company_verified === 1 && (
                                 <span
                                   title="Perusahaan Terverifikasi"
@@ -509,7 +490,11 @@ export default function HomePage() {
                             Estimasi Gaji
                           </span>
                           <p className="text-sm font-bold text-slate-900">
-                            {salary(job.salary_min, job.salary_max)}
+                            {salary(
+                              job.salary_min,
+                              job.salary_max,
+                              job.hide_salary
+                            )}
                           </p>
                         </div>
 

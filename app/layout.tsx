@@ -4,8 +4,13 @@ import { AuthProvider } from '@/lib/auth';
 import Navbar from '@/components/Navbar';
 
 export const metadata: Metadata = {
-  title: 'Jalurtumbuh Jobs - Portal Rekrutmen & Karier',
+  title: 'Jalur Tumbuh Jobs',
   description: 'Temukan jalur karier yang tepat dan kelola rekrutmen perusahaan dengan mudah.',
+  icons: {
+    icon: '/images/JT_icon.png?v=2',
+    shortcut: '/images/JT_icon.png?v=2',
+    apple: '/images/JT_icon.png?v=2',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

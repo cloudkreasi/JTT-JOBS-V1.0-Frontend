@@ -20,7 +20,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { api, apiUpload, errMsg, FILE_BASE } from '@/lib/api';
+import { api, apiUpload, errMsg, FILE_BASE, openProtectedFile } from '@/lib/api';
 import { dateID } from '@/lib/format';
 import { FullCandidateData, RegionItem } from '@/lib/types';
 import RoleGuard from '@/components/RoleGuard';
@@ -115,6 +115,7 @@ function CandidateProfileContent() {
   const [saving, setSaving] = useState(false);
   const [uploadingCv, setUploadingCv] = useState(false);
   const [deletingCv, setDeletingCv] = useState(false);
+  const [openingCv, setOpeningCv] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [msg, setMsg] = useState('');
@@ -708,6 +709,20 @@ function CandidateProfileContent() {
     }
   };
 
+  const handleOpenCv = async () => {
+    const cvPath = data?.profile.cv_path;
+    if (!cvPath || openingCv) return;
+    setOpeningCv(true);
+    setError('');
+    try {
+      await openProtectedFile(cvPath);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setOpeningCv(false);
+    }
+  };
+
   const handleUploadCv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -924,14 +939,15 @@ function CandidateProfileContent() {
               </h2>
               <p className="text-xs text-slate-500">PDF, DOC, atau DOCX (maks. 5MB).</p>
               {data?.profile.cv_path && (
-                <a
-                  href={`${FILE_BASE}${data.profile.cv_path}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+                <button
+                  type="button"
+                  onClick={handleOpenCv}
+                  disabled={openingCv}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline disabled:opacity-60"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Lihat CV terunggah
-                </a>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {openingCv ? 'Membuka CV...' : 'Lihat CV terunggah'}
+                </button>
               )}
             </div>
           </div>
@@ -1655,10 +1671,9 @@ function CandidateProfileContent() {
             </div>
           </div>
 
-          {extraSocials.map((social, index) => (
+          {extraSocials.map((social) => (
             <div key={social.id} className="space-y-3 border-t border-slate-100 pt-5">
               <div className="flex items-center justify-between">
-             
                 <button
                   type="button"
                   onClick={() => removeExtraSocialRow(social.id)}

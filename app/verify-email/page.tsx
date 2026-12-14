@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 import { apiUpload, errMsg } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { userInfo } from 'os';
 
 function dataUrlToFile(dataUrl: string, filename: string, mimeType: string): File {
   const arr = dataUrl.split(',');

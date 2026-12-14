@@ -99,6 +99,7 @@ export default function JobDetailPage() {
 
   const rawLogo = job.company_logo_path || '';
   const companyLogo = rawLogo ? (rawLogo.startsWith('http') ? rawLogo : `${FILE_BASE}${rawLogo}`) : '';
+  const companySlug = (job as any).company_slug || String(job.company_id);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -118,14 +119,24 @@ export default function JobDetailPage() {
             <h1 className="mt-3 text-2xl font-extrabold text-brand-dark sm:text-3xl">{job.title}</h1>
 
             <div className="mt-3 flex items-center gap-2.5 text-base font-semibold text-slate-700">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+              <Link
+                href={`/companies/${companySlug}`}
+                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition hover:border-brand-blue"
+                title={`Lihat profil ${job.company_name}`}
+              >
                 {companyLogo ? (
                   <img src={companyLogo} alt={job.company_name} className="h-full w-full object-contain p-1" />
                 ) : (
                   <Building2 className="h-4 w-4 text-brand-blue" />
                 )}
-              </div>
-              <span>{job.company_name}</span>
+              </Link>
+              <Link
+                href={`/companies/${companySlug}`}
+                className="transition hover:text-brand-blue hover:underline"
+                title={`Lihat detail perusahaan ${job.company_name}`}
+              >
+                {job.company_name}
+              </Link>
               {job.company_verified === 1 && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
             </div>
           </div>

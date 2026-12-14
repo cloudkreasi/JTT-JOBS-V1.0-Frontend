@@ -384,6 +384,11 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
           {saving ? 'Menyimpan...' : initial ? 'Simpan Perubahan' : 'Publikasikan Lowongan'}
         </button>
       </div>
+
+      <div className="flex justify-end gap-3 pt-2">
+        <div className="submit, Menyimpan data"></div>
+        {saving ? 'menyimpan lamaran' : initial ? 'simpan perubahan' : 'publikasikan lo'}
+      </div>
     </form>
   );
 }

@@ -1348,45 +1348,64 @@ export default function AdminPortalPage() {
   // DASHBOARD ADMIN (2 MENU: PERUSAHAAN & KANDIDAT)
   return (
     <div className="min-h-[calc(100vh-140px)] bg-white">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:items-start lg:px-10">
+      <div className="flex w-full flex-col lg:flex-row lg:items-stretch">
         {/* MODAL KONFIRMASI KUSTOM & DETAIL */}
         {renderConfirmDialog()}
         {detailCompany && renderCompanyDetailModal(detailCompany)}
         {detailCandidate && renderCandidateDetailModal(detailCandidate)}
 
-        {/* SIDEBAR 2 MENU ADMIN */}
-        <aside className="w-full shrink-0 lg:w-64">
-          <div className="card space-y-1.5 p-3">
-            <p className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Menu Admin
-            </p>
-            <button
-              type="button"
-              onClick={() => switchMenu('companies')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                activeMenu === 'companies'
-                  ? 'bg-brand-blue text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Building2 className="h-4 w-4 shrink-0" /> Data Perusahaan
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMenu('candidates')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                activeMenu === 'candidates'
-                  ? 'bg-brand-blue text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Users className="h-4 w-4 shrink-0" /> Data Kandidat
-            </button>
+        {/* SIDEBAR 2 MENU ADMIN (RAMPING & SEJAJAR DENGAN KONTEN) */}
+        <aside className="w-full shrink-0 border-b border-slate-200 bg-gradient-to-b from-brand-light/60 via-white to-white lg:w-52 lg:border-b-0 lg:border-r">
+          <div className="flex flex-col px-3 py-4 lg:sticky lg:top-5 lg:px-3.5 lg:py-5">
+            <nav className="space-y-1.5">
+              <p className="px-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Menu Admin
+              </p>
+              {[
+                {
+                  key: 'companies' as const,
+                  label: 'Data Perusahaan',
+                  Icon: Building2,
+                },
+                {
+                  key: 'candidates' as const,
+                  label: 'Data Kandidat',
+                  Icon: Users,
+                },
+              ].map(({ key, label, Icon }) => {
+                const active = activeMenu === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => switchMenu(key)}
+                    className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                      active
+                        ? 'bg-brand-blue text-white shadow-sm shadow-brand-blue/25'
+                        : 'text-slate-600 hover:bg-white hover:shadow-2xs'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-100 text-slate-500 group-hover:bg-brand-light group-hover:text-brand-blue'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 truncate text-xs font-bold leading-tight">
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
         </aside>
 
-        {/* MAIN CONTENT (min-w-0 agar flex item tidak melar/menyusut tidak konsisten) */}
-        <div className="min-w-0 flex-1 space-y-5">
+        {/* MAIN CONTENT */}
+        <div className="min-w-0 flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-6">
           <div className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -1479,13 +1498,13 @@ export default function AdminPortalPage() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               {activeMenu === 'companies' ? (
-                <table className="w-full min-w-[960px] border-collapse">
+                <table className="w-full min-w-[820px] border-collapse [&_.td]:px-3 [&_.th]:px-3">
                   <colgroup>
-                    <col className="w-[26%]" />
+                    <col className="w-[28%]" />
                     <col className="w-[22%]" />
-                    <col className="w-[20%]" />
-                    <col className="w-[11%]" />
-                    <col className="w-[21%]" />
+                    <col className="w-[19%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[19%]" />
                   </colgroup>
                   <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>
@@ -1536,9 +1555,8 @@ export default function AdminPortalPage() {
                                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                                 )}
                               </div>
-                              <p className="mt-0.5 text-xs text-slate-600">
-                                NPWP: {formatNpwpDisplay(c.npwp)} · NIB: {c.nib || '-'}
-                              </p>
+                              <p className="mt-1 text-xs text-slate-600">NPWP: {formatNpwpDisplay(c.npwp)}</p>
+                              <p className="mt-0.5 text-xs text-slate-600">NIB: {c.nib || '-'}</p>
                               <p className="mt-0.5 text-[11px] text-slate-500">
                                 {joinRegion([c.regency_name, c.province_name]) || 'Lokasi belum diisi'}
                               </p>
@@ -1575,8 +1593,7 @@ export default function AdminPortalPage() {
                                 {c.subscription_plan}
                               </span>
                               <p className="mt-1.5 text-xs text-slate-600">
-                                Maks Lowongan: <strong>{c.max_active_jobs}</strong> · Akses CV:{' '}
-                                <strong>{c.can_view_cv ? 'Buka' : 'Terkunci'}</strong>
+                                Maks Lowongan: <strong>{c.max_active_jobs}</strong>
                               </p>
                             </td>
 
@@ -1641,13 +1658,13 @@ export default function AdminPortalPage() {
                   </tbody>
                 </table>
               ) : (
-                <table className="w-full min-w-[960px] border-collapse">
+                <table className="w-full min-w-[820px] border-collapse [&_.td]:px-3 [&_.th]:px-3">
                   <colgroup>
-                    <col className="w-[26%]" />
+                    <col className="w-[28%]" />
                     <col className="w-[22%]" />
-                    <col className="w-[20%]" />
-                    <col className="w-[11%]" />
-                    <col className="w-[21%]" />
+                    <col className="w-[19%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[19%]" />
                   </colgroup>
                   <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>

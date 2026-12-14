@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Edit3, FileText, Send } from 'lucide-react';
-import { api, errMsg, FILE_BASE } from '@/lib/api';
+import { api, errMsg, openProtectedFile } from '@/lib/api';
 import { FullCandidateData, MyApplication, Recruitment } from '@/lib/types';
 import RoleGuard from '@/components/RoleGuard';
 import { joinRegion } from '@/lib/format';
@@ -18,6 +18,7 @@ export default function ApplyJobPage() {
   const [coverLetter, setCoverLetter] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [openingCv, setOpeningCv] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -39,6 +40,20 @@ export default function ApplyJobPage() {
       .catch((e) => setError(errMsg(e)))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  const handleOpenCv = async () => {
+    const cvPath = candidate?.profile.cv_path;
+    if (!cvPath || openingCv) return;
+    setOpeningCv(true);
+    setError('');
+    try {
+      await openProtectedFile(cvPath);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setOpeningCv(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,15 +164,16 @@ export default function ApplyJobPage() {
                   <div className="sm:col-span-2">
                     <p className="text-xs text-slate-400">File CV Terlampir</p>
                     {candidate.profile.cv_path ? (
-                      <a
-                        href={`${FILE_BASE}${candidate.profile.cv_path}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-blue hover:underline"
+                      <button
+                        type="button"
+                        onClick={handleOpenCv}
+                        disabled={openingCv}
+                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-blue hover:underline disabled:opacity-60"
                       >
-                        <FileText className="h-4 w-4" /> Lihat / Unduh CV Saat Ini{' '}
+                        <FileText className="h-4 w-4" />
+                        {openingCv ? 'Membuka CV...' : 'Lihat / Unduh CV Saat Ini'}
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      </a>
+                      </button>
                     ) : (
                       <p className="text-xs font-medium text-rose-600">
                         Belum ada file CV yang diunggah. Disarankan unggah CV terlebih dahulu.

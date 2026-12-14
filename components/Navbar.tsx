@@ -13,24 +13,17 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
 
-  // Otomatis tutup menu mobile saat pindah halaman
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Kunci scroll halaman utama saat drawer mobile terbuka
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = mobileOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileOpen]);
 
-  // Deteksi section aktif saat berada di halaman utama (/)
   useEffect(() => {
     if (pathname !== "/") {
       setActiveHash("");
@@ -41,22 +34,27 @@ export default function Navbar() {
     const initialHash = window.location.hash.replace("#", "");
     setActiveHash(sectionIds.includes(initialHash) ? initialHash : "");
 
+    let ticking = false;
     const handleScroll = () => {
-      if (window.scrollY < 100) {
-        setActiveHash("");
-        return;
-      }
-
-      const scrollPosition = window.scrollY + 140;
-      let current = "";
-      for (let i = sectionIds.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionIds[i]);
-        if (el && el.offsetTop <= scrollPosition) {
-          current = sectionIds[i];
-          break;
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        if (window.scrollY < 100) {
+          setActiveHash((prev) => (prev !== "" ? "" : prev));
+        } else {
+          const scrollPosition = window.scrollY + 140;
+          let current = "";
+          for (let i = sectionIds.length - 1; i >= 0; i--) {
+            const el = document.getElementById(sectionIds[i]);
+            if (el && el.offsetTop <= scrollPosition) {
+              current = sectionIds[i];
+              break;
+            }
+          }
+          setActiveHash((prev) => (prev !== current ? current : prev));
         }
-      }
-      setActiveHash(current);
+        ticking = false;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -66,6 +64,9 @@ export default function Navbar() {
   const isStaffPortal =
     pathname.startsWith("/admin") || pathname.startsWith("/superadmin");
   if (isStaffPortal && !user) return null;
+
+  const isAdminRole =
+    user?.role === "admin" || user?.role === "super_admin";
 
   let links: { href: string; label: string }[] = [
     { href: "/", label: "Lowongan" },
@@ -85,10 +86,8 @@ export default function Navbar() {
       { href: "/dashboard/company", label: "Profil Perusahaan" },
       { href: "/", label: "Portal Publik" },
     ];
-  } else if (user?.role === "admin") {
-    links = [{ href: "/admin", label: "Dashboard Admin" }];
-  } else if (user?.role === "super_admin") {
-    links = [{ href: "/superadmin", label: "Super Admin" }];
+  } else if (isAdminRole) {
+    links = [];
   }
 
   const isLinkActive = (href: string) => {
@@ -99,7 +98,7 @@ export default function Navbar() {
     if (href === "/") {
       return pathname === "/" && activeHash === "";
     }
-    return pathname === href;
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const handleLinkClick = (href: string) => {
@@ -135,13 +134,18 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 h-16 w-full border-b border-blue-200/70 bg-gradient-to-r from-[#F0F7FF]/95 via-white/95 to-[#EBF4FF]/95 shadow-sm shadow-blue-900/5 backdrop-blur-md">
-        {/* Aksen garis gradasi tipis di paling atas navbar */}
+      <header className="fixed left-0 top-0 z-50 h-16 w-[100vw] border-b border-blue-200/80 bg-[#F7FAFF] shadow-sm shadow-blue-900/5">
         <div className="h-[3px] w-full bg-gradient-to-r from-sky-400 via-brand-blue to-blue-600" />
 
-        <div className="mx-auto flex h-[calc(100%-3px)] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
+        <div
+          className={
+            isStaffPortal && isAdminRole
+              ? "flex h-[calc(100%-3px)] w-full items-center justify-between px-4 sm:px-6"
+              : "mx-auto flex h-[calc(100%-3px)] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10"
+          }
+        >
           {/* Kiri: Logo + Navigasi */}
-          <div className="flex items-center gap-8">
+          <div className="flex h-full items-center gap-8">
             <Link
               href={homeHref}
               onClick={() => handleLinkClick(homeHref)}
@@ -157,43 +161,46 @@ export default function Navbar() {
               />
             </Link>
 
-            <nav className="hidden items-center gap-1.5 md:flex">
-              {links.map((item) => {
-                const active = isLinkActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => handleLinkClick(item.href)}
-                    className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
-                      active
-                        ? "bg-brand-blue/10 font-semibold text-brand-blue ring-1 ring-brand-blue/20"
-                        : "text-slate-600 hover:bg-white/80 hover:text-brand-blue"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+            {links.length > 0 && (
+              <nav className="hidden items-center gap-1.5 md:flex">
+                {links.map((item) => {
+                  const active = isLinkActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => handleLinkClick(item.href)}
+                      className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
+                        active
+                          ? "bg-brand-blue/10 text-brand-blue ring-1 ring-brand-blue/20"
+                          : "text-slate-600 hover:bg-white hover:text-brand-blue"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
           </div>
 
-          {/* Kanan: 2 Tombol Utama (Masuk / Daftar Kandidat & Untuk Perusahaan) */}
+          {/* Kanan: Profil & Keluar / Login */}
           <div className="hidden items-center gap-2.5 md:flex">
             {user ? (
               <>
-                <div className="flex items-center gap-2.5 rounded-full border border-blue-200/80 bg-white/90 py-1.5 pl-3 pr-2 text-xs shadow-2xs">
-                  <UserCircle className="h-4 w-4 text-brand-blue" />
-                  <span className="max-w-[140px] truncate font-semibold text-slate-800">
+                <div className="flex items-center gap-2.5 rounded-full border border-blue-200/80 bg-white py-1.5 pl-3 pr-2 text-xs shadow-2xs">
+                  <UserCircle className="h-4 w-4 shrink-0 text-brand-blue" />
+                  <span className="max-w-[160px] truncate font-semibold text-slate-800">
                     {user.name}
                   </span>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue">
+                  <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue">
                     {roleLabel[user.role] ?? user.role}
                   </span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Keluar
                 </button>
@@ -202,7 +209,7 @@ export default function Navbar() {
               <>
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-blue to-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:from-blue-600 hover:to-blue-700"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-blue to-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition-colors duration-150 hover:from-blue-600 hover:to-blue-700"
                 >
                   <LogIn className="h-4 w-4" /> Masuk / Daftar
                 </Link>
@@ -211,7 +218,7 @@ export default function Navbar() {
 
                 <Link
                   href="/login?tab=company"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white/90 px-4 py-2 text-sm font-semibold text-brand-blue transition hover:border-brand-blue hover:bg-blue-50"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-brand-blue transition-colors duration-150 hover:border-brand-blue hover:bg-blue-50"
                 >
                   <Building2 className="h-4 w-4" /> Untuk Perusahaan
                 </Link>
@@ -223,7 +230,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-blue-200 bg-white text-slate-700 shadow-2xs transition hover:bg-blue-50 active:scale-95 md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-blue-200 bg-white text-slate-700 shadow-2xs transition-colors duration-150 hover:bg-blue-50 md:hidden"
             aria-label="Menu"
             aria-expanded={mobileOpen}
           >
@@ -240,35 +247,37 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/35"
             onClick={() => setMobileOpen(false)}
           />
 
           <div className="fixed left-0 right-0 top-16 max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-blue-100 bg-white px-4 pb-6 pt-4 shadow-2xl">
-            <nav className="flex flex-col space-y-1.5">
-              {links.map((item) => {
-                const active = isLinkActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => {
-                      handleLinkClick(item.href);
-                      setMobileOpen(false);
-                    }}
-                    className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
-                      active
-                        ? "bg-blue-50 font-semibold text-brand-blue"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+            {links.length > 0 && (
+              <nav className="mb-4 flex flex-col space-y-1.5 border-b border-slate-100 pb-4">
+                {links.map((item) => {
+                  const active = isLinkActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => {
+                        handleLinkClick(item.href);
+                        setMobileOpen(false);
+                      }}
+                      className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors duration-150 ${
+                        active
+                          ? "bg-blue-50 text-brand-blue"
+                          : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
 
-            <div className="mt-4 border-t border-slate-100 pt-4">
+            <div>
               {user ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
@@ -285,8 +294,9 @@ export default function Navbar() {
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-3 text-sm font-semibold text-rose-600 transition-colors duration-150 hover:bg-rose-100"
                   >
                     <LogOut className="h-4 w-4" /> Keluar Akun
                   </button>
@@ -303,7 +313,7 @@ export default function Navbar() {
                   <Link
                     href="/login?tab=company"
                     onClick={() => setMobileOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50/80 py-3 text-sm font-semibold text-brand-blue transition hover:bg-blue-100"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50/80 py-3 text-sm font-semibold text-brand-blue transition-colors duration-150 hover:bg-blue-100"
                   >
                     <Building2 className="h-4 w-4" /> Untuk Perusahaan
                   </Link>
