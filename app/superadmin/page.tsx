@@ -1261,42 +1261,44 @@ export default function SuperAdminPortalPage() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white p-12 text-center text-sm text-slate-500">
+      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center bg-white p-12 text-center text-sm text-slate-500">
         Memuat portal super admin...
       </div>
     );
   }
 
-  // LANGSUNG FORM LOGIN SUPERADMIN JIKA BELUM LOGIN
+  // LOGIN SUPER ADMIN (COMPACT & PAS 1 LAYAR TANPA SCROLL)
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-[calc(100vh-140px)] items-center justify-center bg-white px-4 py-12">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-8 shadow-xl shadow-slate-200/50">
+      <div className="flex min-h-[calc(100vh-160px)] items-center justify-center bg-white px-4 py-6">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200/90 bg-white p-6 shadow-lg shadow-slate-200/40">
           <div className="flex flex-col items-center text-center">
             <Image
               src="/images/Logo Jalur Tumbuh.jpeg"
               alt="Logo Jalurtumbuh"
-              width={160}
-              height={36}
-              className="h-9 w-auto object-contain"
+              width={136}
+              height={30}
+              className="h-7 w-auto object-contain"
             />
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
-              <Crown className="h-3.5 w-3.5" /> Portal Super Admin
+            <span className="mt-3 inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+              <Crown className="h-3 w-3" /> Portal Login Super Admin
             </span>
-            <h1 className="mt-2.5 text-xl font-extrabold text-brand-dark">Login Super Admin</h1>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Akses penuh untuk mengelola akun user (Admin, Perusahaan, Kandidat) dan memantau sistem.
+            <h1 className="mt-2 text-lg font-extrabold text-brand-dark">Masuk Dashboard Super Admin</h1>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+              Kelola akun Admin, Perusahaan, Kandidat, dan pantau sistem.
             </p>
           </div>
 
-          {loginError && <div className="alert-error mt-5">{loginError}</div>}
+          {loginError && <div className="alert-error mt-3.5 text-xs">{loginError}</div>}
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <form onSubmit={handleLogin} className="mt-4 space-y-3">
             <div>
-              <label className="label">Email Super Admin</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Email Super Admin
+              </label>
               <input
                 type="email"
-                className="input"
+                className="input h-9 text-xs"
                 placeholder="superadmin@jalurtumbuh.id"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -1304,19 +1306,25 @@ export default function SuperAdminPortalPage() {
               />
             </div>
             <div>
-              <label className="label">Password</label>
+              <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Password
+              </label>
               <input
                 type="password"
-                className="input"
+                className="input h-9 text-xs"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
-            <button type="submit" className="btn w-full py-2.5 shadow-sm" disabled={loginLoading}>
-              <LogIn className="mr-2 h-4 w-4" />
-              {loginLoading ? 'Memverifikasi...' : 'Masuk Super Admin'}
+            <button
+              type="submit"
+              className="btn mt-1 h-9 w-full text-xs font-bold shadow-xs"
+              disabled={loginLoading}
+            >
+              <LogIn className="mr-1.5 h-3.5 w-3.5" />
+              {loginLoading ? 'Memverifikasi...' : 'Masuk ke Panel Super Admin'}
             </button>
           </form>
         </div>

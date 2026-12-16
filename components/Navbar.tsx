@@ -1,17 +1,147 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, LogIn, LogOut, Menu, UserCircle, X } from "lucide-react";
+import { api, FILE_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { roleLabel } from "@/lib/format";
+
+function resolveAvatarUrl(path?: string | null, cacheBust = false): string {
+  if (!path || typeof path !== "string") return "";
+  const trimmed = path.trim();
+  if (!trimmed) return "";
+
+  let fullUrl = trimmed;
+  if (
+    !trimmed.startsWith("http://") &&
+    !trimmed.startsWith("https://") &&
+    !trimmed.startsWith("data:") &&
+    !trimmed.startsWith("blob:")
+  ) {
+    const base = FILE_BASE.replace(/\/+$/, "");
+    const rel = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+    fullUrl = `${base}${rel}`;
+  }
+
+  if (cacheBust && !fullUrl.startsWith("data:") && !fullUrl.startsWith("blob:")) {
+    const sep = fullUrl.includes("?") ? "&" : "?";
+    return `${fullUrl}${sep}t=${Date.now()}`;
+  }
+  return fullUrl;
+}
+
+function extractPhotoPath(obj: unknown, depth = 0): string {
+  if (!obj || typeof obj !== "object" || depth > 4) return "";
+  if (Array.isArray(obj)) {
+    return obj.length > 0 ? extractPhotoPath(obj[0], depth + 1) : "";
+  }
+  const record = obj as Record<string, unknown>;
+  const keys = [
+    "photo_path",
+    "photoPath",
+    "photo_url",
+    "photoUrl",
+    "avatar_path",
+    "avatar_url",
+    "profile_photo",
+    "logo_path",
+    "logoPath",
+    "logo_url",
+    "logoUrl",
+    "logo",
+  ];
+
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === "string" && val.trim()) {
+      return val.trim();
+    }
+  }
+
+  for (const nestedKey of ["data", "profile", "candidate", "company", "companies", "user"]) {
+    if (record[nestedKey] && typeof record[nestedKey] === "object") {
+      const found = extractPhotoPath(record[nestedKey], depth + 1);
+      if (found) return found;
+    }
+  }
+
+  return "";
+}
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
+  const [fetchedAvatar, setFetchedAvatar] = useState("");
+  const [overrideAvatar, setOverrideAvatar] = useState<string | null>(null);
+  const [imgError, setImgError] = useState(false);
+
+  const directAvatar = resolveAvatarUrl(extractPhotoPath(user));
+
+  const loadAvatar = useCallback(
+    async (cacheBust = false) => {
+      if (!user) {
+        setFetchedAvatar("");
+        setOverrideAvatar(null);
+        return;
+      }
+
+      const endpoints =
+        user.role === "candidate"
+          ? ["/candidate/profile"]
+          : user.role === "company"
+            ? ["/companies/my"]
+            : [];
+
+      for (const ep of endpoints) {
+        try {
+          const res = await api<unknown>(ep);
+          const path = extractPhotoPath(res);
+          setImgError(false);
+          setFetchedAvatar(path ? resolveAvatarUrl(path, cacheBust) : "");
+          return;
+        } catch {
+          // lanjut coba jika ada endpoint lain
+        }
+      }
+
+      if (!directAvatar) {
+        setFetchedAvatar("");
+      }
+    },
+    [user, directAvatar]
+  );
+
+  useEffect(() => {
+    setOverrideAvatar(null);
+    loadAvatar(false);
+  }, [loadAvatar, pathname]);
+
+  // Dengarkan event update real-time dari halaman profil kandidat / perusahaan
+  useEffect(() => {
+    const onProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ avatarUrl?: string | null }>).detail;
+      if (detail && "avatarUrl" in detail) {
+        setImgError(false);
+        setOverrideAvatar(
+          detail.avatarUrl ? resolveAvatarUrl(detail.avatarUrl, true) : ""
+        );
+      } else {
+        setOverrideAvatar(null);
+        loadAvatar(true);
+      }
+    };
+
+    window.addEventListener("profile-updated", onProfileUpdated);
+    return () => window.removeEventListener("profile-updated", onProfileUpdated);
+  }, [loadAvatar]);
+
+  const rawResolved =
+    overrideAvatar !== null ? overrideAvatar : fetchedAvatar || directAvatar;
+  const avatarSrc = !imgError ? rawResolved : "";
 
   useEffect(() => {
     setMobileOpen(false);
@@ -97,6 +227,12 @@ export default function Navbar() {
     }
     if (href === "/") {
       return pathname === "/" && activeHash === "";
+    }
+    if (href === "/dashboard") {
+      return (
+        pathname === "/dashboard" ||
+        pathname.startsWith("/dashboard/recruitments")
+      );
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -188,8 +324,25 @@ export default function Navbar() {
           <div className="hidden items-center gap-2.5 md:flex">
             {user ? (
               <>
-                <div className="flex items-center gap-2.5 rounded-full border border-blue-200/80 bg-white py-1.5 pl-3 pr-2 text-xs shadow-2xs">
-                  <UserCircle className="h-4 w-4 shrink-0 text-brand-blue" />
+                <div
+                  className={`flex items-center rounded-full border border-blue-200/80 bg-white pr-2 text-xs shadow-2xs ${
+                    avatarSrc ? "gap-2 py-1 pl-1.5" : "gap-2.5 py-1.5 pl-3"
+                  }`}
+                >
+                  {avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={user.name}
+                      onError={() => setImgError(true)}
+                      className={`h-6 w-6 shrink-0 rounded-full border border-blue-200/80 ${
+                        user.role === "company"
+                          ? "bg-white object-contain p-0.5"
+                          : "object-cover"
+                      }`}
+                    />
+                  ) : (
+                    <UserCircle className="h-4 w-4 shrink-0 text-brand-blue" />
+                  )}
                   <span className="max-w-[160px] truncate font-semibold text-slate-800">
                     {user.name}
                   </span>
@@ -282,7 +435,20 @@ export default function Navbar() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <UserCircle className="h-6 w-6 shrink-0 text-brand-blue" />
+                      {avatarSrc ? (
+                        <img
+                          src={avatarSrc}
+                          alt={user.name}
+                          onError={() => setImgError(true)}
+                          className={`h-8 w-8 shrink-0 rounded-full border border-blue-200 ${
+                            user.role === "company"
+                              ? "bg-white object-contain p-0.5"
+                              : "object-cover"
+                          }`}
+                        />
+                      ) : (
+                        <UserCircle className="h-6 w-6 shrink-0 text-brand-blue" />
+                      )}
                       <div>
                         <p className="text-sm font-bold text-slate-800">
                           {user.name}

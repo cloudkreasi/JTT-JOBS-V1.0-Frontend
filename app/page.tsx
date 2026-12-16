@@ -172,35 +172,39 @@ export default function HomePage() {
 
   return (
     <div className="w-full bg-white text-slate-800">
-      {/* 1. HERO SECTION BIRU-PUTIH CERAH */}
-      <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-[#DCEBFF] py-12 sm:py-16 lg:py-20">
+      {/* 1. HERO SECTION BIRU-PUTIH CERAH DENGAN TRANSISI GRADASI HALUS */}
+      <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden bg-gradient-to-br from-[#EFF6FF] via-[#F8FBFF] to-[#DFECFF] py-14 sm:py-16 lg:py-20">
+        {/* Dekorasi Ambient Cahaya Halus */}
         <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-sky-200/45 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 right-0 h-96 w-96 rounded-full bg-blue-200/45 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-12 right-0 h-96 w-96 rounded-full bg-blue-200/40 blur-3xl" />
+        {/* Fade gradasi bawah agar menyatu mulus ke section berikutnya */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent via-white/80 to-white" />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Kolom Kiri: Headline & Search */}
             <div className="lg:col-span-8">
-              <h1 className="mt-5 text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-[52px]">
-                Temukan Jalur Karier yang{" "}
+              <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-[52px]">
+                Temukan Jalur Karir yang{" "}
                 <span className="bg-gradient-to-r from-brand-blue to-sky-500 bg-clip-text text-transparent">
                   Tepat untukmu
                 </span>
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                Jelajahi ribuan peluang kerja dari perusahaan terpercaya di
-                seluruh Indonesia. Lengkapi profil kandidatmu sekali dan kirim
-                lamaran dalam hitungan menit.
+           <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+                Jelajahi 19 juta lapangan kerja dari perusahaan terpercaya di
+                seluruh Indonesia.
+                <br className="hidden sm:inline" /> Lengkapi profil kandidatmu
+                sekali dan kirim lamaran dalam hitungan menit.
               </p>
 
               {/* Kotak Pencarian */}
-              <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-2.5 shadow-xl shadow-blue-900/5">
-                <div className="flex flex-col gap-1.5 md:flex-row md:items-center">
+              <div className="mt-7 rounded-2xl border border-blue-100/90 bg-white/95 p-2.5 shadow-xl shadow-blue-900/5 ring-4 ring-blue-500/5 backdrop-blur-xs">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center">
                   <div className="relative min-w-0 flex-[1.2]">
-                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                     <input
-                      className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-2.5 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+                      className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
                       placeholder="Posisi, skill, perusahaan..."
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
@@ -217,7 +221,7 @@ export default function HomePage() {
 
                   <div className="min-w-0 flex-1">
                     <select
-                      className="h-9 w-full truncate rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-xs text-slate-700 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
+                      className="h-9 w-full truncate rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-xs text-slate-700 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-blue-100"
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
                     >
@@ -233,7 +237,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => loadJobs(1)}
-                    className="btn h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs"
+                    className="btn h-9 shrink-0 whitespace-nowrap rounded-xl px-4 text-xs shadow-sm shadow-blue-600/20"
                   >
                     Cari Lowongan
                   </button>
@@ -250,8 +254,8 @@ export default function HomePage() {
                   onClick={() => setEmploymentTypeId("")}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     employmentTypeId === ""
-                      ? "bg-brand-blue text-white shadow-xs shadow-blue-500/20"
-                      : "border border-blue-100 bg-white text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+                      ? "bg-brand-blue text-white shadow-xs shadow-blue-500/25"
+                      : "border border-blue-100 bg-white/90 text-slate-600 hover:border-brand-blue hover:text-brand-blue"
                   }`}
                 >
                   Semua Lowongan
@@ -267,8 +271,8 @@ export default function HomePage() {
                       }
                       className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                         active
-                          ? "bg-brand-blue text-white shadow-xs shadow-blue-500/20"
-                          : "border border-blue-100 bg-white text-slate-600 hover:border-brand-blue hover:text-brand-blue"
+                          ? "bg-brand-blue text-white shadow-xs shadow-blue-500/25"
+                          : "border border-blue-100 bg-white/90 text-slate-600 hover:border-brand-blue hover:text-brand-blue"
                       }`}
                     >
                       {t.name}
@@ -280,19 +284,15 @@ export default function HomePage() {
 
             {/* Kolom Kanan: Kartu Info Platform */}
             <div className="lg:col-span-4">
-              <div className="rounded-3xl border border-blue-100 bg-white p-6 shadow-xl shadow-blue-900/5">
+              <div className="relative overflow-hidden rounded-3xl border border-blue-100/90 bg-white/95 p-6 shadow-xl shadow-blue-900/5 ring-1 ring-blue-50">
                 <div className="flex items-center justify-between">
                   <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-brand-blue">
                     Jalurtumbuh Jobs
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />{" "}
-                    Aktif
-                  </span>
                 </div>
 
                 <h2 className="mt-4 text-xl font-bold leading-snug text-slate-900">
-                  Karier Impian Dimulai dari Langkah Pertama
+                  Karir Impian Dimulai dari Langkah Pertama
                 </h2>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">
                   Pantau status lamaran secara real-time, terhubung langsung
@@ -300,7 +300,7 @@ export default function HomePage() {
                   keahlianmu.
                 </p>
 
-                <div className="mt-5 space-y-2.5 rounded-2xl bg-slate-50/80 p-3.5 text-xs">
+                <div className="mt-5 space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs">
                   <div className="flex items-center gap-2.5 text-slate-700">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-blue" />
                     <span>Perusahaan terverifikasi resmi</span>
@@ -320,12 +320,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. DAFTAR LOWONGAN TERSEDIA */}
-      <section id="daftar-lowongan" className="bg-slate-50/50 py-12 sm:py-14">
+      {/* 2. DAFTAR LOWONGAN TERSEDIA */}
+      <section
+        id="daftar-lowongan"
+        className="bg-gradient-to-b from-white via-slate-50/60 to-white py-12 sm:py-16"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-extrabold text-slate-900 sm:text-[26px]">
                 Lowongan Tersedia
               </h2>
               <p className="mt-1 text-xs text-slate-500 sm:text-sm">
@@ -350,7 +353,7 @@ export default function HomePage() {
                   Filter
                 </button>
               )}
-              <span className="rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-brand-blue">
+              <span className="rounded-full border border-blue-200/80 bg-blue-50/80 px-4 py-1.5 text-xs font-bold text-brand-blue">
                 {meta?.total ?? 0} posisi dibuka
               </span>
             </div>
@@ -361,11 +364,14 @@ export default function HomePage() {
           {loading ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="card h-64 animate-pulse bg-white" />
+                <div
+                  key={n}
+                  className="h-64 animate-pulse rounded-2xl border border-slate-100 bg-slate-50/80"
+                />
               ))}
             </div>
           ) : jobs.length === 0 ? (
-            <div className="card border-blue-100 bg-white py-16 text-center">
+            <div className="rounded-3xl border border-blue-100 bg-white py-16 text-center shadow-xs">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-brand-blue">
                 <Briefcase className="h-7 w-7" />
               </div>
@@ -401,15 +407,15 @@ export default function HomePage() {
                   return (
                     <div
                       key={job.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 sm:p-6"
+                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-900/5 sm:p-6"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-brand-blue">
                             {job.employment_type_name}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                            <Clock className="h-3 w-3" /> Tutup:{" "}
+                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                            <Clock className="h-3 w-3 text-slate-400" /> Tutup:{" "}
                             {dateID(job.closed_at)}
                           </span>
                         </div>
@@ -418,7 +424,7 @@ export default function HomePage() {
                         <div className="mt-4 flex items-start gap-3.5">
                           <Link
                             href={`/companies/${companySlug}`}
-                            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50 transition hover:border-brand-blue"
+                            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 transition group-hover:border-blue-200 hover:border-brand-blue"
                             title={`Lihat profil ${job.company_name}`}
                           >
                             {companyLogo ? (
@@ -434,7 +440,7 @@ export default function HomePage() {
 
                           <div className="min-w-0 flex-1">
                             <Link href={`/jobs/${jobSlug}`} className="block">
-                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 sm:text-lg">
+                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 transition group-hover:text-brand-blue sm:text-lg">
                                 {job.title}
                               </h3>
                             </Link>
@@ -501,14 +507,14 @@ export default function HomePage() {
                         <div className="mt-3.5 flex gap-2.5">
                           <Link
                             href={`/jobs/${jobSlug}`}
-                            className="btn-outline flex-1 text-xs"
+                            className="btn-outline flex-1 rounded-xl text-xs"
                           >
                             Detail
                           </Link>
                           {(!user || user.role === "candidate") && (
                             <button
                               onClick={() => handleApplyClick(job)}
-                              className="btn flex-1 text-xs"
+                              className="btn flex-1 rounded-xl text-xs"
                             >
                               <Send className="mr-1.5 h-3.5 w-3.5" /> Lamar Cepat
                             </button>
@@ -520,7 +526,7 @@ export default function HomePage() {
                 })}
               </div>
 
-              <div className="mt-8">
+              <div className="mt-9">
                 <Pagination meta={meta} onPage={(p) => loadJobs(p)} />
               </div>
             </>
@@ -528,19 +534,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. KATEGORI POPULER SECTION */}
+      {/* 3. KATEGORI POPULER SECTION */}
       {categories.length > 0 && (
-        <section
-          id="kategori"
-          className="border-b border-slate-100 bg-white py-12"
-        >
+        <section id="kategori" className="bg-white py-12 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-brand-blue">
                   Eksplorasi Bidang
                 </span>
-                <h2 className="mt-1 text-2xl font-bold text-slate-900">
+                <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
                   Kategori Pekerjaan Populer
                 </h2>
               </div>
@@ -564,10 +567,10 @@ export default function HomePage() {
                     onClick={() =>
                       selectCategoryAndScroll(isSelected ? "" : String(cat.id))
                     }
-                    className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                    className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 ${
                       isSelected
-                        ? "border-brand-blue bg-blue-50/70 shadow-sm"
-                        : "border-slate-200/80 bg-white hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-sm"
+                        ? "border-brand-blue bg-blue-50/80 shadow-sm"
+                        : "border-slate-200/80 bg-white hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-md hover:shadow-blue-900/5"
                     }`}
                   >
                     <div
@@ -582,7 +585,7 @@ export default function HomePage() {
                     <p className="mt-3.5 line-clamp-1 text-sm font-bold text-slate-800 group-hover:text-brand-blue">
                       {cat.name}
                     </p>
-                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 group-hover:text-brand-blue">
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-blue">
                       Lihat posisi <ArrowRight className="h-3 w-3" />
                     </span>
                   </button>
@@ -594,10 +597,7 @@ export default function HomePage() {
       )}
 
       {/* 4. KEUNGGULAN PLATFORM */}
-      <section
-        id="keunggulan"
-        className="border-t border-slate-100 bg-white py-14 sm:py-16"
-      >
+      <section id="keunggulan" className="bg-white py-14 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           <div className="mx-auto max-w-2xl text-center">
             <span className="rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-brand-blue">
@@ -613,7 +613,7 @@ export default function HomePage() {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6">
+            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm shadow-blue-500/20">
                 <ShieldCheck className="h-6 w-6" />
               </div>
@@ -626,7 +626,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6">
+            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm shadow-blue-500/20">
                 <Zap className="h-6 w-6" />
               </div>
@@ -639,7 +639,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6">
+            <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-b from-blue-50/50 to-white p-6 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-blue text-white shadow-sm shadow-blue-500/20">
                 <TrendingUp className="h-6 w-6" />
               </div>
@@ -657,15 +657,16 @@ export default function HomePage() {
 
       {/* 5. CTA BANNER UNTUK KANDIDAT & PERUSAHAAN */}
       {!user && (
-        <section className="bg-white pb-16">
+        <section className="bg-white pb-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="relative overflow-hidden rounded-3xl border border-blue-200 bg-gradient-to-r from-[#EFF6FF] via-white to-[#E0EEFF] p-8 shadow-sm sm:p-10 lg:flex lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
+            <div className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-r from-[#EFF6FF] via-white to-[#E0EEFF] p-8 shadow-sm sm:p-10 lg:flex lg:items-center lg:justify-between">
+              <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-sky-200/35 blur-2xl" />
+              <div className="relative max-w-2xl">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-blue shadow-2xs">
                   <Users className="h-3.5 w-3.5" /> Mulai Langkahmu Sekarang
                 </span>
                 <h2 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                  Siap Melangkah ke Jenjang Karier Berikutnya?
+                  Siap Melangkah ke Jenjang Karir Berikutnya?
                 </h2>
                 <p className="mt-2 text-sm text-slate-600">
                   Buat akun kandidat gratis sekarang atau daftarkan perusahaanmu
@@ -673,8 +674,11 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
-                <Link href="/register" className="btn px-6 py-3 text-sm">
+              <div className="relative mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
+                <Link
+                  href="/register"
+                  className="btn rounded-xl px-6 py-3 text-sm shadow-sm shadow-blue-600/20"
+                >
                   Daftar Sebagai Kandidat
                 </Link>
                 <Link
@@ -688,6 +692,23 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 6. SLOGAN PENUTUP SEBELUM FOOTER DENGAN GRADASI HALUS */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#F4F8FF] to-white py-14 sm:py-16">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-100/50 blur-3xl" />
+        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-10">
+          <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            Setiap Karir Punya{" "}
+            <span className="bg-gradient-to-r from-brand-blue to-sky-500 bg-clip-text text-transparent">
+              Jalur
+            </span>
+            , Setiap Talenta Punya Kesempatan untuk{" "}
+            <span className="bg-gradient-to-r from-brand-blue to-sky-500 bg-clip-text text-transparent">
+              Tumbuh
+            </span>
+          </h2>
+        </div>
+      </section>
     </div>
   );
 }

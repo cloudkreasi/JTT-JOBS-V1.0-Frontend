@@ -92,13 +92,20 @@ export default function CompanyProfileManagerPage() {
     return resolveFileUrl(raw);
   };
 
+  const notifyNavbarAvatar = (avatarUrl: string) => {
+    window.dispatchEvent(
+      new CustomEvent('profile-updated', { detail: { avatarUrl } })
+    );
+  };
+
   const hydrateCompany = (c: Company) => {
     const raw = c as any;
+    const resolvedLogo = getLogoSrc(c);
     setIsCreatingNew(false);
     setActiveCompany(c);
     setPendingLogoFile(null);
     setLogoPreviewUrl('');
-    setLogoPath(getLogoSrc(c));
+    setLogoPath(resolvedLogo);
 
     setNpwpDocUrl(raw?.npwp_path || '');
     setNibDocUrl(raw?.nib_path || '');
@@ -224,8 +231,13 @@ export default function CompanyProfileManagerPage() {
       const res = await uploadLogoForCompany(activeCompany.id, file);
       if (res.data) {
         hydrateCompany(res.data);
+        notifyNavbarAvatar(getLogoSrc(res.data));
       } else if (res.logo_path) {
-        setLogoPath(res.logo_path.startsWith('http') ? res.logo_path : `${FILE_BASE}${res.logo_path}`);
+        const nextUrl = resolveFileUrl(res.logo_path);
+        setLogoPath(nextUrl);
+        notifyNavbarAvatar(nextUrl);
+      } else {
+        notifyNavbarAvatar('');
       }
       setMsg('Logo perusahaan berhasil diperbarui!');
     } catch (e) {
@@ -292,6 +304,7 @@ export default function CompanyProfileManagerPage() {
 
         await refreshUser();
         hydrateCompany(createdCompany);
+        notifyNavbarAvatar(getLogoSrc(createdCompany));
         setMsg('Profil perusahaan berhasil disimpan & dihubungkan ke akunmu!');
       } else if (activeCompany) {
         const res = await api<{ data: Company }>(`/companies/${activeCompany.id}`, {
@@ -304,6 +317,7 @@ export default function CompanyProfileManagerPage() {
         if (docRes?.data) updatedCompany = docRes.data;
 
         hydrateCompany(updatedCompany);
+        notifyNavbarAvatar(getLogoSrc(updatedCompany));
         setMsg('Profil & legalitas perusahaan berhasil diperbarui!');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });

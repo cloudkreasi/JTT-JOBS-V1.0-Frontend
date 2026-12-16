@@ -3,6 +3,22 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      font-size: 17px;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    html {
+      font-size: 18px;
+    }
+  }
+
   html,
   body {
     @apply w-full overflow-x-hidden bg-slate-50/70 text-slate-800 antialiased;

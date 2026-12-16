@@ -176,6 +176,17 @@ function CandidateProfileContent() {
 
   const RequiredStar = () => <span className="ml-0.5 font-bold text-red-600">*</span>;
 
+  const notifyNavbarAvatar = (rawPath: string) => {
+    const resolved = !rawPath
+      ? ''
+      : rawPath.startsWith('http')
+        ? rawPath
+        : `${FILE_BASE}${rawPath}`;
+    window.dispatchEvent(
+      new CustomEvent('profile-updated', { detail: { avatarUrl: resolved } })
+    );
+  };
+
   const openConfirm = (title: string, message: string, onConfirm: () => void) => {
     setConfirmDialog({ open: true, title, message, onConfirm });
   };
@@ -369,8 +380,14 @@ function CandidateProfileContent() {
       const fd = new FormData();
       fd.append('photo', file);
       const res = await apiUpload<{ data: FullCandidateData; photo_path?: string }>('/candidate/photo', fd);
-      if (res.data) hydrate(res.data);
-      else if (res.photo_path) setPhotoPath(res.photo_path);
+      if (res.data) {
+        hydrate(res.data);
+        const prof = res.data.profile as any;
+        notifyNavbarAvatar(prof.photo_path ?? prof.avatar_url ?? '');
+      } else if (res.photo_path) {
+        setPhotoPath(res.photo_path);
+        notifyNavbarAvatar(res.photo_path);
+      }
       setMsg('Foto profil berhasil diperbarui!');
     } catch (e) {
       setError(errMsg(e));
@@ -391,6 +408,7 @@ function CandidateProfileContent() {
         });
         if (res.data) hydrate(res.data);
         else setPhotoPath('');
+        notifyNavbarAvatar('');
         setMsg('Foto profil berhasil dihapus!');
       } catch (e) {
         setError(errMsg(e));
@@ -987,7 +1005,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <User className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              1. Biodata & Ringkasan Diri <RequiredStar />
+1. Biodata & Ringkasan Diri <RequiredStar />
             </h2>
           </div>
 
@@ -1092,7 +1110,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <GraduationCap className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              2. Riwayat Pendidikan <RequiredStar />
+2. Riwayat Pendidikan <RequiredStar />
             </h2>
           </div>
 
@@ -1233,7 +1251,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Briefcase className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              3. Riwayat Pengalaman Kerja <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+3. Riwayat Pengalaman Kerja <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1376,7 +1394,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Sparkles className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              4. Keahlian / Skills <RequiredStar />
+4. Keahlian / Skills <RequiredStar />
             </h2>
           </div>
 
@@ -1400,7 +1418,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Award className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              5. Sertifikasi & Pelatihan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+5. Sertifikasi & Pelatihan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1509,7 +1527,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <FolderKanban className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              6. Portfolio <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+6. Portfolio <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1614,7 +1632,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Globe className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-              7. Media Sosial <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+7. Media Sosial <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
