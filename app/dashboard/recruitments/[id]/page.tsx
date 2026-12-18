@@ -30,7 +30,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { api, errMsg, FILE_BASE, qs } from '@/lib/api';
+import { api, errMsg, FILE_BASE, openProtectedFile, qs } from '@/lib/api';
 import { dateID, titleCaseRegion } from '@/lib/format';
 import { Applicant, ApplicationStatus, Meta, Recruitment } from '@/lib/types';
 import Pagination from '@/components/Pagination';
@@ -292,6 +292,14 @@ function ManageRecruitmentContent() {
   const [provinces, setProvinces] = useState<MasterOption[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [statusFilter, setStatusFilter] = useState<'' | ApplicationStatus>('');
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({
+    all: 0,
+    submitted: 0,
+    reviewed: 0,
+    interview: 0,
+    accepted: 0,
+    rejected: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -313,7 +321,7 @@ function ManageRecruitmentContent() {
       try {
         const [jRes, aRes, provRes] = await Promise.all([
           api<{ data: Recruitment }>(`/recruitments/${id}`),
-          api<{ data: Applicant[]; meta: Meta }>(
+          api<{ data: Applicant[]; meta: Meta; counts?: Record<string, number> }>(
             `/recruitments/${id}/applications` +
               qs({ status: statusFilter || undefined, page, limit: 50 })
           ),
@@ -327,6 +335,9 @@ function ManageRecruitmentContent() {
         setJob(jRes.data);
         setApplicants(Array.isArray(aRes.data) ? aRes.data : []);
         setMeta(aRes.meta);
+        if (aRes.counts) {
+          setStatusCounts(aRes.counts);
+        }
         setProvinces(
           Array.isArray(provRes?.data)
             ? provRes.data.map((p) => ({
@@ -368,8 +379,23 @@ function ManageRecruitmentContent() {
 
   const handleStatusChange = async (appId: number, status: ApplicationStatus) => {
     try {
+      const target = applicants.find((a) => a.id === appId);
+      const oldStatus = target?.status;
+
       await api(`/applications/${appId}/status`, { method: 'PATCH', body: { status } });
-      setApplicants((prev) => prev.map((a) => (a.id === appId ? { ...a, status } : a)));
+
+      if (oldStatus && oldStatus !== status) {
+        setStatusCounts((prev) => ({
+          ...prev,
+          [oldStatus]: Math.max(0, (prev[oldStatus] ?? 0) - 1),
+          [status]: (prev[status] ?? 0) + 1,
+        }));
+      }
+
+      setApplicants((prev) => {
+        const updated = prev.map((a) => (a.id === appId ? { ...a, status } : a));
+        return statusFilter ? updated.filter((a) => a.status === statusFilter) : updated;
+      });
       setSelectedApplicant((prev) => (prev && prev.id === appId ? { ...prev, status } : prev));
     } catch (e) {
       setError(errMsg(e));
@@ -637,6 +663,10 @@ function ManageRecruitmentContent() {
       .filter(Boolean)
       .join(', ');
 
+    const birthPlaceStr = raw.birth_place ? String(raw.birth_place).trim() : '';
+    const birthDateStr = raw.birth_date ? dateID(String(raw.birth_date).slice(0, 10)) : '';
+    const ttl = birthPlaceStr && birthDateStr ? `${birthPlaceStr}, ${birthDateStr}` : birthPlaceStr || birthDateStr || '-';
+
     return (
       <div
         className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
@@ -712,14 +742,13 @@ function ManageRecruitmentContent() {
               )}
 
               {cvLink && (
-                <a
-                  href={resolveFileUrl(cvLink)}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openProtectedFile(cvLink).catch((e) => setError(errMsg(e)))}
                   className="btn-outline px-3 py-1.5 text-xs"
                 >
                   <FileText className="mr-1.5 h-3.5 w-3.5" /> Buka CV
-                </a>
+                </button>
               )}
             </div>
 
@@ -786,10 +815,8 @@ function ManageRecruitmentContent() {
                   <p className="mt-0.5 font-semibold text-slate-800">{raw.gender || '-'}</p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Tanggal Lahir</span>
-                  <p className="mt-0.5 font-semibold text-slate-800">
-                    {raw.birth_date ? dateID(String(raw.birth_date).slice(0, 10)) : '-'}
-                  </p>
+                  <span className="text-slate-400">Tempat, Tanggal Lahir</span>
+                  <p className="mt-0.5 font-semibold text-slate-800">{ttl}</p>
                 </div>
                 <div>
                   <span className="text-slate-400">Domisili</span>
@@ -1117,7 +1144,7 @@ function ManageRecruitmentContent() {
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                   <Users className="h-3.5 w-3.5 text-brand-blue" />
                   <strong className="font-bold text-slate-900">
-                    {meta?.total ?? applicants.length}
+                    {statusCounts.all ?? meta?.total ?? applicants.length}
                   </strong>{' '}
                   Pelamar
                 </div>
@@ -1239,6 +1266,7 @@ function ManageRecruitmentContent() {
                     <div className="-mb-px flex gap-1 overflow-x-auto sm:gap-5">
                       {STAGE_TABS.map((tab) => {
                         const isActive = statusFilter === tab.key;
+                        const count = tab.key === '' ? (statusCounts.all ?? 0) : (statusCounts[tab.key] ?? 0);
                         return (
                           <button
                             key={tab.key || 'all'}
@@ -1251,11 +1279,15 @@ function ManageRecruitmentContent() {
                             }`}
                           >
                             {tab.label}
-                            {isActive && (
-                              <span className="ml-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-brand-blue">
-                                {filteredApplicants.length}
-                              </span>
-                            )}
+                            <span
+                              className={`ml-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                isActive
+                                  ? 'bg-blue-50 text-brand-blue'
+                                  : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {count}
+                            </span>
                           </button>
                         );
                       })}
@@ -1494,14 +1526,15 @@ function ManageRecruitmentContent() {
 
                               <div className="flex items-center gap-1.5">
                                 {cvLink && (
-                                  <a
-                                    href={resolveFileUrl(cvLink)}
-                                    target="_blank"
-                                    rel="noreferrer"
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openProtectedFile(cvLink).catch((e) => setError(errMsg(e)))
+                                    }
                                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-brand-blue hover:bg-white hover:text-brand-blue"
                                   >
                                     <FileText className="h-3 w-3" /> CV
-                                  </a>
+                                  </button>
                                 )}
                                 <a
                                   href={emailHref}

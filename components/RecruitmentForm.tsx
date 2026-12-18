@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, Check, EyeOff } from 'lucide-react';
 import { api, errMsg } from '@/lib/api';
+import { formatRupiahInput, parseRupiahInput } from '@/lib/format';
 import { Company, MasterItem, Recruitment, RecruitmentStatus } from '@/lib/types';
 import RegionSelect, { RegionValue } from '@/components/RegionSelect';
 
@@ -297,22 +298,24 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
           <div>
             <label className="label">Gaji Minimal (Rp)</label>
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className="input disabled:bg-slate-100 disabled:text-slate-400"
-              placeholder={hideSalary ? 'Disembunyikan' : '5000000'}
-              value={hideSalary ? '' : salaryMin}
-              onChange={(e) => setSalaryMin(e.target.value)}
+              placeholder={hideSalary ? 'Disembunyikan' : '5.000.000'}
+              value={hideSalary ? '' : formatRupiahInput(salaryMin)}
+              onChange={(e) => setSalaryMin(parseRupiahInput(e.target.value))}
               disabled={hideSalary}
             />
           </div>
           <div>
             <label className="label">Gaji Maksimal (Rp)</label>
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               className="input disabled:bg-slate-100 disabled:text-slate-400"
-              placeholder={hideSalary ? 'Disembunyikan' : '8000000'}
-              value={hideSalary ? '' : salaryMax}
-              onChange={(e) => setSalaryMax(e.target.value)}
+              placeholder={hideSalary ? 'Disembunyikan' : '8.000.000'}
+              value={hideSalary ? '' : formatRupiahInput(salaryMax)}
+              onChange={(e) => setSalaryMax(parseRupiahInput(e.target.value))}
               disabled={hideSalary}
             />
           </div>
@@ -383,11 +386,6 @@ export default function RecruitmentForm({ initial }: { initial?: Recruitment }) 
         <button type="submit" className="btn" disabled={saving}>
           {saving ? 'Menyimpan...' : initial ? 'Simpan Perubahan' : 'Publikasikan Lowongan'}
         </button>
-      </div>
-
-      <div className="flex justify-end gap-3 pt-2">
-        <div className="submit, Menyimpan data"></div>
-        {saving ? 'menyimpan lamaran' : initial ? 'simpan perubahan' : 'publikasikan lo'}
       </div>
     </form>
   );

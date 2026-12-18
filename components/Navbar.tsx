@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Building2, LogIn, LogOut, Menu, UserCircle, X } from "lucide-react";
 import { api, FILE_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -70,9 +70,10 @@ function extractPhotoPath(obj: unknown, depth = 0): string {
   return "";
 }
 
-export default function Navbar() {
+function NavbarContent() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("");
   const [fetchedAvatar, setFetchedAvatar] = useState("");
@@ -145,7 +146,7 @@ export default function Navbar() {
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [pathname]);
+  }, [pathname, searchParams]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -217,10 +218,20 @@ export default function Navbar() {
       { href: "/", label: "Portal Publik" },
     ];
   } else if (isAdminRole) {
-    links = [];
+    links = [
+      { href: "/admin?tab=companies", label: "Data Perusahaan" },
+      { href: "/admin?tab=candidates", label: "Data Kandidat" },
+    ];
   }
 
+  const currentAdminTab =
+    searchParams.get("tab") === "candidates" ? "candidates" : "companies";
+
   const isLinkActive = (href: string) => {
+    if (href.startsWith("/admin?tab=")) {
+      const targetTab = href.split("tab=")[1];
+      return pathname === "/admin" && currentAdminTab === targetTab;
+    }
     if (href.startsWith("/#")) {
       const hash = href.slice(2);
       return pathname === "/" && activeHash === hash;
@@ -261,7 +272,7 @@ export default function Navbar() {
 
   const homeHref =
     user?.role === "admin"
-      ? "/admin"
+      ? "/admin?tab=companies"
       : user?.role === "super_admin"
         ? "/superadmin"
         : user?.role === "company"
@@ -490,5 +501,13 @@ export default function Navbar() {
         </div>
       )}
     </>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={<header className="fixed left-0 top-0 z-50 h-16 w-[100vw] border-b border-blue-200/80 bg-[#F7FAFF]" />}>
+      <NavbarContent />
+    </Suspense>
   );
 }

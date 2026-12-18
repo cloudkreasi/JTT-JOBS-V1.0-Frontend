@@ -54,9 +54,9 @@ function LoginContent() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="card">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-3 py-1 text-xs font-bold text-brand-blue">
+    <div className="mx-auto max-w-[400px] px-4 py-6">
+      <div className="card p-5 sm:p-6">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-light px-2.5 py-0.5 text-[11px] font-bold text-brand-blue">
           {isCompany ? (
             <>
               <Building2 className="h-3.5 w-3.5" /> Portal Perusahaan
@@ -68,25 +68,25 @@ function LoginContent() {
           )}
         </div>
 
-        <div className="mt-4">
-          <h1 className="text-xl font-extrabold text-brand-dark">
+        <div className="mt-2.5">
+          <h1 className="text-lg font-extrabold text-brand-dark">
             {isCompany ? 'Masuk Akun Perusahaan' : 'Masuk Sebagai Kandidat'}
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs leading-snug text-slate-500">
             {isCompany
               ? 'Kelola profil perusahaan, legalitas, dan lowongan rekrutmen.'
               : 'Kelola CV, profil, dan pantau status lamaran kerjamu.'}
           </p>
         </div>
 
-        {error && <div className="alert-error mt-4">{error}</div>}
+        {error && <div className="alert-error mt-3 py-2 text-xs">{error}</div>}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div>
-            <label className="label">Email</label>
+            <label className="label mb-1 text-[11px]">Email</label>
             <input
               type="email"
-              className="input"
+              className="input h-9 px-3 py-1.5 text-xs"
               placeholder={isCompany ? 'hr@perusahaan.com' : 'nama@email.com'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -95,32 +95,32 @@ function LoginContent() {
           </div>
 
           <div>
-            <label className="label">Password</label>
+            <label className="label mb-1 text-[11px]">Password</label>
             <input
               type="password"
-              className="input"
+              className="input h-9 px-3 py-1.5 text-xs"
               placeholder="Minimal 8 karakter"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <div className="mt-1.5 text-right">
+            <div className="mt-1 text-right">
               <Link
                 href="/forgot-password"
-                className="text-xs font-semibold text-brand-blue hover:underline"
+                className="text-[11px] font-semibold text-brand-blue hover:underline"
               >
                 Lupa password?
               </Link>
             </div>
           </div>
 
-          <button type="submit" className="btn w-full" disabled={loading}>
-            <LogIn className="mr-2 h-4 w-4" />
+          <button type="submit" className="btn h-9 w-full py-1.5 text-xs" disabled={loading}>
+            <LogIn className="mr-1.5 h-3.5 w-3.5" />
             {loading ? 'Memproses...' : 'Masuk Sekarang'}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-600">
+        <div className="mt-4 border-t border-slate-100 pt-3 text-center text-xs text-slate-600">
           {isCompany ? (
             <p>
               Perusahaan belum terdaftar?{' '}
@@ -150,7 +150,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Memuat...</div>}>
+    <Suspense fallback={<div className="p-6 text-center text-xs text-slate-500">Memuat...</div>}>
       <LoginContent />
     </Suspense>
   );

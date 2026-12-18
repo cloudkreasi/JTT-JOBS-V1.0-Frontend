@@ -141,6 +141,7 @@ function CandidateProfileContent() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('');
+  const [birthPlace, setBirthPlace] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [provinceId, setProvinceId] = useState('');
   const [address, setAddress] = useState('');
@@ -203,6 +204,7 @@ function CandidateProfileContent() {
     setName(d.user.name ?? '');
     setPhone(d.profile.phone ?? '');
     setGender(d.profile.gender ?? '');
+    setBirthPlace(prof.birth_place ?? '');
     setBirthDate(d.profile.birth_date ? String(d.profile.birth_date).slice(0, 10) : '');
     setProvinceId(d.profile.province_id ? String(d.profile.province_id) : '');
     setAddress(d.profile.address ?? '');
@@ -659,6 +661,7 @@ function CandidateProfileContent() {
           name,
           phone: phone || null,
           gender: gender || null,
+          birthPlace: birthPlace.trim() || null,
           birthDate: birthDate || null,
           provinceId: provinceId || null,
           address: address || null,
@@ -1005,7 +1008,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <User className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-1. Biodata & Ringkasan Diri <RequiredStar />
+              1. Biodata & Ringkasan Diri <RequiredStar />
             </h2>
           </div>
 
@@ -1040,6 +1043,18 @@ function CandidateProfileContent() {
             </div>
             <div>
               <label className="label">
+                Tempat Lahir <RequiredStar />
+              </label>
+              <input
+                className="input"
+                placeholder="Contoh: Jakarta"
+                value={birthPlace}
+                onChange={(e) => setBirthPlace(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="label">
                 Tanggal Lahir <RequiredStar />
               </label>
               <input
@@ -1063,18 +1078,19 @@ function CandidateProfileContent() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="label">
-                Headline Profesional <RequiredStar />
-              </label>
-              <input
-                className="input"
-                placeholder="Contoh: Fresh Graduate Informatika | Fullstack Web Developer"
-                value={headline}
-                onChange={(e) => setHeadline(e.target.value)}
-                required
-              />
-            </div>
+          </div>
+
+          <div>
+            <label className="label">
+              Headline Profesional <RequiredStar />
+            </label>
+            <input
+              className="input"
+              placeholder="Contoh: Fresh Graduate Informatika | Fullstack Web Developer"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              required
+            />
           </div>
 
           <div>
@@ -1110,7 +1126,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <GraduationCap className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-2. Riwayat Pendidikan <RequiredStar />
+              2. Riwayat Pendidikan <RequiredStar />
             </h2>
           </div>
 
@@ -1251,7 +1267,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Briefcase className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-3. Riwayat Pengalaman Kerja <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              3. Riwayat Pengalaman Kerja <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1394,7 +1410,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Sparkles className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-4. Keahlian / Skills <RequiredStar />
+              4. Keahlian / Skills <RequiredStar />
             </h2>
           </div>
 
@@ -1418,7 +1434,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Award className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-5. Sertifikasi & Pelatihan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              5. Sertifikasi & Pelatihan <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1527,7 +1543,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <FolderKanban className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-6. Portfolio <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              6. Portfolio <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 
@@ -1632,7 +1648,7 @@ function CandidateProfileContent() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Globe className="h-5 w-5 text-brand-blue" />
             <h2 className="text-base font-bold text-brand-dark">
-7. Media Sosial <span className="text-xs font-normal text-slate-400">(Opsional)</span>
+              7. Media Sosial <span className="text-xs font-normal text-slate-400">(Opsional)</span>
             </h2>
           </div>
 

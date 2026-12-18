@@ -111,6 +111,7 @@ export interface CandidateProfile {
   photo_path?: string | null;
   phone: string | null;
   gender: 'Laki-laki' | 'Perempuan' | null;
+  birth_place?: string | null;
   birth_date: string | null;
   province_id: string | null;
   province_name?: string | null;
@@ -166,6 +167,7 @@ export interface Applicant {
   candidate_email: string;
   phone: string | null;
   gender?: 'Laki-laki' | 'Perempuan' | null;
+  birth_place?: string | null;
   birth_date?: string | null;
   address?: string | null;
   photo_path?: string | null;

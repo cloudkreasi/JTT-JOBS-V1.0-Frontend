@@ -1,211 +1,305 @@
-'use client';
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, Edit3, FileText, Send } from 'lucide-react';
-import { api, errMsg, openProtectedFile } from '@/lib/api';
-import { FullCandidateData, MyApplication, Recruitment } from '@/lib/types';
-import RoleGuard from '@/components/RoleGuard';
-import { joinRegion } from '@/lib/format';
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Pencil,
+  Send,
+  X,
+} from "lucide-react";
+import { api, errMsg, FILE_BASE } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { FullCandidateData, Recruitment } from "@/lib/types";
 
 export default function ApplyJobPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
+  const { user } = useAuth();
 
   const [job, setJob] = useState<Recruitment | null>(null);
-  const [candidate, setCandidate] = useState<FullCandidateData | null>(null);
-  const [alreadyApplied, setAlreadyApplied] = useState(false);
-  const [coverLetter, setCoverLetter] = useState('');
+  const [profile, setProfile] = useState<FullCandidateData | null>(null);
+  const [coverLetter, setCoverLetter] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [openingCv, setOpeningCv] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
+  const [showIncompleteModal, setShowIncompleteModal] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      api<{ data: Recruitment }>(`/recruitments/${slug}`),
-      api<{ data: FullCandidateData }>('/candidate/profile'),
-      api<{ data: MyApplication[] }>('/applications/me?page=1&limit=100').catch(() => ({
-        data: [] as MyApplication[],
-      })),
-    ])
-      .then(([jRes, cRes, appRes]) => {
-        setJob(jRes.data);
-        setCandidate(cRes.data);
-        const applied = (appRes.data ?? []).some(
-          (a) => a.recruitment_id === jRes.data.id || a.recruitment_slug === jRes.data.slug
-        );
-        setAlreadyApplied(applied);
-      })
-      .catch((e) => setError(errMsg(e)))
-      .finally(() => setLoading(false));
-  }, [slug]);
+    if (!slug) return;
+    let active = true;
 
-  const handleOpenCv = async () => {
-    const cvPath = candidate?.profile.cv_path;
-    if (!cvPath || openingCv) return;
-    setOpeningCv(true);
-    setError('');
-    try {
-      await openProtectedFile(cvPath);
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setOpeningCv(false);
-    }
-  };
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const [jobRes, profRes] = await Promise.all([
+          api<{ data: Recruitment }>(`/recruitments/${slug}`),
+          api<{ data: FullCandidateData }>("/candidate/profile"),
+        ]);
+        if (!active) return;
+        setJob(jobRes.data);
+        setProfile(profRes.data);
+      } catch (e) {
+        if (!active) return;
+        setError(errMsg(e));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!job || alreadyApplied) return;
+    if (!job) return;
+    setError("");
+
+    const completionScore = profile?.completion ?? 0;
+    if (completionScore < 100) {
+      setShowIncompleteModal(true);
+      return;
+    }
+
     setSubmitting(true);
-    setError('');
     try {
       await api(`/applications/apply/${job.id}`, {
-        method: 'POST',
-        body: { coverLetter: coverLetter.trim() || undefined },
+        method: "POST",
+        body: JSON.stringify({ coverLetter }),
       });
-      router.push('/applications?submitted=1');
-    } catch (e) {
-      setError(errMsg(e));
+      router.push("/applications?success=1");
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setSubmitting(false);
     }
   };
 
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10">
+        <div className="h-48 animate-pulse rounded-2xl bg-slate-100" />
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10">
+        <div className="alert-error">{error || "Lowongan tidak ditemukan."}</div>
+        <Link href="/" className="btn-outline mt-4 inline-flex text-xs">
+          <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke Beranda
+        </Link>
+      </div>
+    );
+  }
+
+  const p = profile?.profile as any;
+  const completion = profile?.completion ?? 0;
+  const expCount = profile?.experiences?.length ?? 0;
+  const cvPath = p?.cv_path || "";
+  const cvUrl = cvPath ? (cvPath.startsWith("http") ? cvPath : `${FILE_BASE}${cvPath}`) : "";
+  const locationText = job.regency_name
+    ? `${job.regency_name}, ${job.province_name}`
+    : job.province_name;
+
   return (
-    <RoleGuard roles={['candidate']}>
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-[#F8FAFC] py-8">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <Link
           href={`/jobs/${slug}`}
-          className="inline-flex items-center text-sm font-medium text-slate-600 hover:text-brand-blue"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-brand-blue"
         >
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke Detail Lowongan
+          <ArrowLeft className="h-4 w-4" /> Kembali ke Detail Lowongan
         </Link>
 
-        {loading ? (
-          <div className="card mt-4 text-center text-sm text-slate-500">Menyiapkan formulir lamaran...</div>
-        ) : alreadyApplied ? (
-          <div className="card mt-4 space-y-4 text-center py-10">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+        {/* Header Lowongan */}
+        <div className="mt-5 rounded-2xl border border-blue-100 bg-gradient-to-r from-[#F0F7FF] to-white p-6 shadow-xs">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
+            Konfirmasi Lamaran Kerja
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
+            {job.title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {job.company_name} · {locationText} ({job.employment_type_name})
+          </p>
+        </div>
+
+        {error && <div className="alert-error mt-5">{error}</div>}
+
+        {/* Data Profil & CV */}
+        <div className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-brand-dark">Kamu Sudah Melamar Lowongan Ini</h1>
-              <p className="mt-1 text-xs text-slate-500">
-                Lamaranmu untuk posisi <strong>{job?.title}</strong> sudah tercatat di sistem.
+              <h2 className="text-base font-bold text-slate-900">
+                Data Profil & CV yang Akan Dikirim
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Kelengkapan profil kamu saat ini:{" "}
+                <span className="font-bold text-brand-blue">{completion}%</span>
               </p>
             </div>
-            <div className="flex justify-center gap-3 pt-2">
-              <Link href="/applications" className="btn text-xs">
-                Lihat Lamaran Saya
-              </Link>
-              <Link href={`/jobs/${slug}`} className="btn-outline text-xs">
-                Kembali ke Detail
+            <Link
+              href={`/profile?returnTo=/jobs/${slug}/apply`}
+              className="btn-outline gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Update Data Profil / CV
+            </Link>
+          </div>
+
+          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-brand-blue transition-all duration-300"
+              style={{ width: `${completion}%` }}
+            />
+          </div>
+
+          <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <span className="text-xs text-slate-400">Nama Lengkap</span>
+              <p className="mt-0.5 font-semibold text-slate-800">
+                {user?.name || p?.full_name || "-"}
+              </p>
+            </div>
+            <div>
+              <span className="text-xs text-slate-400">Email & No. HP</span>
+              <p className="mt-0.5 font-semibold text-slate-800">
+                {user?.email || "-"} · {p?.phone || "-"}
+              </p>
+            </div>
+            <div>
+              <span className="text-xs text-slate-400">Pendidikan Terakhir</span>
+              <p className="mt-0.5 font-semibold text-slate-800">
+                {p?.education_level || p?.institution
+                  ? `${p?.education_level || ""}${p?.education_level && p?.institution ? " - " : ""}${p?.institution || ""}${p?.major ? ` (${p.major})` : ""}`
+                  : "-"}
+              </p>
+            </div>
+            <div>
+              <span className="text-xs text-slate-400">Pengalaman Kerja</span>
+              <p className="mt-0.5 font-semibold text-slate-800">
+                {expCount} riwayat pengalaman
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <span className="text-xs text-slate-400">File CV Terlampir</span>
+            <div className="mt-1">
+              {cvUrl ? (
+                <a
+                  href={cvUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"
+                >
+                  <FileText className="h-4 w-4" /> Lihat / Unduh CV Saat Ini
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                </a>
+              ) : (
+                <p className="text-xs font-medium text-rose-500">
+                  Belum ada file CV yang diunggah.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Form Catatan / Cover Letter & Submit */}
+        <form
+          onSubmit={handleSubmit}
+          className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs"
+        >
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+            Catatan / Cover Letter Singkat (Opsional)
+          </label>
+          <textarea
+            rows={4}
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:ring-2 focus:ring-blue-100"
+            placeholder="Tuliskan alasan singkat mengapa kamu cocok untuk posisi ini..."
+            value={coverLetter}
+            onChange={(e) => setCoverLetter(e.target.value)}
+          />
+
+          <div className="mt-5 flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold"
+            >
+              <Send className="h-4 w-4" />
+              {submitting ? "Mengirim..." : "Kirim Lamaran"}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* POP-UP PROFIL HARUS LENGKAP 100% */}
+      {showIncompleteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          onClick={() => setShowIncompleteModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowIncompleteModal(false)}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Tutup pop-up"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h3 className="mt-2 text-lg font-extrabold text-brand-dark">
+              Profil Harus Lengkap 100%
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Kelengkapan profil kamu saat ini masih{" "}
+              <span className="font-bold text-brand-blue">{completion}%</span>.
+              Kamu harus melengkapi profil hingga 100% terlebih dahulu sebelum
+              dapat melamar lowongan ini.
+            </p>
+
+            <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-left">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-500">
+                  Kelengkapan Profil
+                </span>
+                <span className="font-bold text-brand-blue">{completion}%</span>
+              </div>
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-brand-blue transition-all duration-300"
+                  style={{ width: `${completion}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <Link
+                href={`/profile?returnTo=/jobs/${slug}/apply`}
+                onClick={() => setShowIncompleteModal(false)}
+                className="btn w-full justify-center gap-1.5 text-xs font-semibold"
+              >
+                Lengkapi Sekarang
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
-        ) : (
-          <div className="mt-4 space-y-6">
-            {error && <div className="alert-error">{error}</div>}
-
-            {job && (
-              <div className="card border-brand-blue/20 bg-brand-light/40">
-                <p className="text-xs font-bold uppercase text-brand-blue">Konfirmasi Lamaran Kerja</p>
-                <h1 className="mt-1 text-xl font-extrabold text-brand-dark">{job.title}</h1>
-                <p className="text-sm text-slate-600">
-                  {job.company_name} · {joinRegion([job.district_name, job.regency_name, job.province_name])} ({job.employment_type_name})
-                </p>
-              </div>
-            )}
-
-            {candidate && (
-              <div className="card">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div>
-                    <h2 className="text-base font-bold text-brand-dark">Data Profil & CV yang Akan Dikirim</h2>
-                    <p className="text-xs text-slate-500">
-                      Kelengkapan profil kamu saat ini: <strong className="text-brand-blue">{candidate.completion}%</strong>
-                    </p>
-                  </div>
-                  <Link href={`/profile?returnTo=/jobs/${slug}/apply`} className="btn-outline text-xs">
-                    <Edit3 className="mr-1.5 h-3.5 w-3.5" /> Update Data Profil / CV
-                  </Link>
-                </div>
-
-                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full bg-brand-blue transition-all"
-                    style={{ width: `${candidate.completion}%` }}
-                  />
-                </div>
-
-                <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs text-slate-400">Nama Lengkap</p>
-                    <p className="font-semibold text-slate-800">{candidate.user.name}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400">Email & No. HP</p>
-                    <p className="font-semibold text-slate-800">
-                      {candidate.user.email} · {candidate.profile.phone || 'Belum diisi'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400">Pendidikan Terakhir</p>
-                    <p className="font-semibold text-slate-800">
-                      {candidate.profile.education_level
-                        ? `${candidate.profile.education_level} - ${candidate.profile.institution} (${candidate.profile.major || '-'})`
-                        : 'Belum dilengkapi'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400">Pengalaman Kerja</p>
-                    <p className="font-semibold text-slate-800">{candidate.experiences.length} riwayat pengalaman</p>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <p className="text-xs text-slate-400">File CV Terlampir</p>
-                    {candidate.profile.cv_path ? (
-                      <button
-                        type="button"
-                        onClick={handleOpenCv}
-                        disabled={openingCv}
-                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-blue hover:underline disabled:opacity-60"
-                      >
-                        <FileText className="h-4 w-4" />
-                        {openingCv ? 'Membuka CV...' : 'Lihat / Unduh CV Saat Ini'}
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      </button>
-                    ) : (
-                      <p className="text-xs font-medium text-rose-600">
-                        Belum ada file CV yang diunggah. Disarankan unggah CV terlebih dahulu.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="card space-y-4">
-              <div>
-                <label className="label">Catatan / Cover Letter Singkat (Opsional)</label>
-                <textarea
-                  rows={4}
-                  className="input"
-                  placeholder="Tuliskan alasan singkat mengapa kamu cocok untuk posisi ini..."
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-3">
-                <button type="submit" className="btn" disabled={submitting}>
-                  <Send className="mr-2 h-4 w-4" />
-                  {submitting ? 'Mengirim Lamaran...' : 'Submit Lamaran'}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-      </div>
-    </RoleGuard>
+        </div>
+      )}
+    </div>
   );
 }

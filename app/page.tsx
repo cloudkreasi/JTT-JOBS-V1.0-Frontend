@@ -25,6 +25,7 @@ import { dateID, salary } from "@/lib/format";
 import { Company, MasterItem, Meta, RegionItem, Recruitment } from "@/lib/types";
 import Pagination from "@/components/Pagination";
 import LocationFilter from "@/components/LocationFilter";
+import CompleteProfileModal from "@/components/CompleteProfileModal";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -172,6 +173,9 @@ export default function HomePage() {
 
   return (
     <div className="w-full bg-white text-slate-800">
+      {/* POP-UP PENGINGAT LENGKAPI PROFIL (HANYA UNTUK KANDIDAT < 100%) */}
+      {user?.role === "candidate" && <CompleteProfileModal />}
+
       {/* 1. HERO SECTION BIRU-PUTIH CERAH DENGAN TRANSISI GRADASI HALUS */}
       <section className="relative flex min-h-[calc(100vh-4rem)] w-full items-center overflow-hidden bg-gradient-to-br from-[#EFF6FF] via-[#F8FBFF] to-[#DFECFF] py-14 sm:py-16 lg:py-20">
         {/* Dekorasi Ambient Cahaya Halus */}
@@ -191,7 +195,7 @@ export default function HomePage() {
                 </span>
               </h1>
 
-           <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
                 Jelajahi 19 juta lapangan kerja dari perusahaan terpercaya di
                 seluruh Indonesia.
                 <br className="hidden sm:inline" /> Lengkapi profil kandidatmu
@@ -440,7 +444,7 @@ export default function HomePage() {
 
                           <div className="min-w-0 flex-1">
                             <Link href={`/jobs/${jobSlug}`} className="block">
-                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 transition group-hover:text-brand-blue sm:text-lg">
+                              <h3 className="line-clamp-1 text-base font-bold text-slate-900 sm:text-lg">
                                 {job.title}
                               </h3>
                             </Link>

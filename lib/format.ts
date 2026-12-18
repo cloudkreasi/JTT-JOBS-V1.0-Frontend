@@ -51,6 +51,20 @@ export function salary(min: number | null, max: number | null, hideSalary?: bool
   if (max) return `Hingga ${rp(max)}`;
   return 'Gaji kompetitif';
 }
+
+/** Format input angka menjadi pemisah ribuan titik otomatis: "6000000" -> "6.000.000" */
+export function formatRupiahInput(value?: string | number | null): string {
+  if (value === undefined || value === null || value === '') return '';
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  return Number(digits).toLocaleString('id-ID');
+}
+
+/** Ambil hanya digit angka untuk dikirim ke backend: "6.000.000" -> "6000000" */
+export function parseRupiahInput(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
 // ===== Nama wilayah =====
 // Data wilayah (reg_provinces, reg_regencies) tersimpan HURUF BESAR, mis. "DKI JAKARTA", "KOTA ADM. JAKARTA PUSAT".
 // Helper ini mengubahnya jadi "DKI Jakarta", "Kota Adm. Jakarta Pusat". Nama yang sudah campuran huruf dibiarkan.
@@ -71,7 +85,6 @@ export function titleCaseRegion(name?: string | null): string {
     .join(' ');
 }
 
-/** Gabungkan bagian lokasi yang terisi: "Gambir, Kota Adm. Jakarta Pusat, DKI Jakarta" */
 export function joinRegion(parts: Array<string | null | undefined>): string {
   return parts
     .filter((x): x is string => Boolean(x))

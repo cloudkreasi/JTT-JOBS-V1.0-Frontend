@@ -1,7 +1,8 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   Award,
@@ -32,7 +33,6 @@ import {
   Sparkles,
   Trash2,
   User,
-  Users,
   X,
   XCircle,
 } from 'lucide-react';
@@ -471,8 +471,14 @@ function normalizeCandidateRow(raw: any): CandidateAdminRow {
   };
 }
 
-export default function AdminPortalPage() {
+function AdminPortalContent() {
   const { user, loading: authLoading, login } = useAuth();
+  const searchParams = useSearchParams();
+
+  // Sinkronisasi tab dari URL query param ?tab=companies | ?tab=candidates
+  const tabParam = searchParams.get('tab');
+  const activeMenu: 'companies' | 'candidates' =
+    tabParam === 'candidates' ? 'candidates' : 'companies';
 
   // Login state
   const [email, setEmail] = useState('');
@@ -480,8 +486,7 @@ export default function AdminPortalPage() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Dashboard state (2 Menu: 'companies' | 'candidates')
-  const [activeMenu, setActiveMenu] = useState<'companies' | 'candidates'>('companies');
+  // Dashboard state
   const [verifiedFilter, setVerifiedFilter] = useState<'' | '0' | '1'>('');
   const [candidateActiveFilter, setCandidateActiveFilter] = useState<'' | '1' | '0'>('');
   const [q, setQ] = useState('');
@@ -516,6 +521,13 @@ export default function AdminPortalPage() {
 
   const isAuthorized = !!user && (user.role === 'admin' || user.role === 'super_admin');
 
+  // Reset pencarian & pesan saat berpindah tab lewat navbar
+  useEffect(() => {
+    setQ('');
+    setMsg('');
+    setError('');
+  }, [activeMenu]);
+
   // Kunci scrollbar vertikal agar halaman tidak bergeser ke kiri/kanan saat tinggi tabel berubah
   useEffect(() => {
     const prevOverflowY = document.documentElement.style.overflowY;
@@ -546,14 +558,6 @@ export default function AdminPortalPage() {
       })
       .catch(() => {});
   }, [isAuthorized]);
-
-  const switchMenu = (menu: 'companies' | 'candidates') => {
-    if (activeMenu === menu) return;
-    setActiveMenu(menu);
-    setQ('');
-    setMsg('');
-    setError('');
-  };
 
   const loadData = useCallback(
     async (page = 1) => {
@@ -1923,67 +1927,17 @@ export default function AdminPortalPage() {
     );
   }
 
-  // DASHBOARD ADMIN (2 MENU: PERUSAHAAN & KANDIDAT)
+  // DASHBOARD ADMIN (TANPA SIDEBAR, MENU ADA DI NAVBAR ATAS)
   return (
     <div className="min-h-[calc(100vh-140px)] bg-slate-50/50">
-      <div className="flex w-full flex-col lg:flex-row lg:items-stretch">
+      <div className="w-full">
         {renderConfirmDialog()}
         {detailCompany && renderCompanyDetailModal(detailCompany)}
         {detailCandidate && renderCandidateDetailModal(detailCandidate)}
         {renderEditCompanyModal()}
 
-        {/* SIDEBAR MENU ADMIN */}
-        <aside className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-52 lg:border-b-0 lg:border-r">
-          <div className="flex flex-col px-3 py-4 lg:sticky lg:top-5 lg:px-3.5 lg:py-5">
-            <nav className="space-y-1.5">
-              <p className="px-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Menu Admin
-              </p>
-              {[
-                {
-                  key: 'companies' as const,
-                  label: 'Data Perusahaan',
-                  Icon: Building2,
-                },
-                {
-                  key: 'candidates' as const,
-                  label: 'Data Kandidat',
-                  Icon: Users,
-                },
-              ].map(({ key, label, Icon }) => {
-                const active = activeMenu === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => switchMenu(key)}
-                    className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
-                      active
-                        ? 'bg-brand-blue text-white shadow-sm shadow-brand-blue/25'
-                        : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-500 group-hover:bg-brand-light group-hover:text-brand-blue'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 truncate text-xs font-bold leading-tight">
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-        </aside>
-
         {/* MAIN CONTENT */}
-        <div className="min-w-0 flex-1 space-y-4 px-4 py-5 sm:px-5 lg:px-5">
+        <div className="min-w-0 flex-1 space-y-4 px-4 py-5 sm:px-6 lg:px-8">
           {/* HEADER CARD */}
           <div className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -2242,7 +2196,7 @@ export default function AdminPortalPage() {
             /* MENU KANDIDAT: FILTER DI KIRI + TABEL CLEAN DI KANAN */
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
               {/* SIDEBAR FILTER KANDIDAT DI KIRI */}
-              <aside className="w-full shrink-0 xl:sticky xl:top-5 xl:w-60">
+              <aside className="w-full shrink-0 xl:sticky xl:top-20 xl:w-60">
                 <div className="space-y-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
@@ -2277,7 +2231,7 @@ export default function AdminPortalPage() {
                     </div>
                   </div>
 
-                  {/* Pengalaman Kerja (di atas) */}
+                  {/* Pengalaman Kerja */}
                   <SidebarMultiSelect
                     label="Pengalaman Kerja"
                     placeholder="Semua Pengalaman"
@@ -2286,7 +2240,7 @@ export default function AdminPortalPage() {
                     onChange={setSelectedExpRanges}
                   />
 
-                  {/* Pendidikan Terakhir (di bawah pengalaman) */}
+                  {/* Pendidikan Terakhir */}
                   <SidebarMultiSelect
                     label="Pendidikan Terakhir"
                     placeholder="Semua Pendidikan"
@@ -2426,7 +2380,7 @@ export default function AdminPortalPage() {
                               </div>
                             </td>
 
-                            {/* KOLOM 2: STATUS, PENGALAMAN (DI ATAS) & PENDIDIKAN (DI BAWAH) */}
+                            {/* KOLOM 2: STATUS, PENGALAMAN & PENDIDIKAN */}
                             <td className="td align-top text-xs">
                               <div>
                                 {cand.is_active === 1 ? (
@@ -2440,7 +2394,6 @@ export default function AdminPortalPage() {
                                 )}
                               </div>
 
-                              {/* Pengalaman (di atas) */}
                               <div className="mt-2.5">
                                 <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-blue">
                                   <Briefcase className="h-3 w-3 shrink-0" />
@@ -2453,7 +2406,6 @@ export default function AdminPortalPage() {
                                 )}
                               </div>
 
-                              {/* Pendidikan (di bawah) */}
                               <div className="mt-2 border-t border-slate-100 pt-2">
                                 <p className="text-[11px] font-semibold text-slate-800">
                                   {cand.education_level || 'Pendidikan -'}
@@ -2464,7 +2416,7 @@ export default function AdminPortalPage() {
                               </div>
                             </td>
 
-                            {/* KOLOM 3: RIWAYAT LAMARAN (NAMA PERUSAHAAN LENGKAP) */}
+                            {/* KOLOM 3: RIWAYAT LAMARAN */}
                             <td className="td align-top text-xs">
                               {appCount > 0 ? (
                                 <div className="space-y-1.5">
@@ -2504,7 +2456,7 @@ export default function AdminPortalPage() {
                               )}
                             </td>
 
-                            {/* KOLOM 4: AKSI RAPI & PROPORSIONAL */}
+                            {/* KOLOM 4: AKSI */}
                             <td className="td align-top text-right">
                               <div className="inline-flex flex-col items-stretch gap-1.5">
                                 <button
@@ -2569,5 +2521,19 @@ export default function AdminPortalPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminPortalPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100vh-160px)] items-center justify-center bg-white p-12 text-center text-sm text-slate-500">
+          Memuat portal admin...
+        </div>
+      }
+    >
+      <AdminPortalContent />
+    </Suspense>
   );
 }

@@ -58,56 +58,61 @@ export default function RegisterCandidatePage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="card">
+    <div className="mx-auto max-w-[400px] px-4 py-6">
+      <div className="card p-5 sm:p-6">
         {step === 'register' ? (
           <>
-            <h1 className="text-xl font-extrabold text-brand-dark">Daftar Akun Kandidat</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <h1 className="text-lg font-extrabold text-brand-dark">Daftar Akun Kandidat</h1>
+            <p className="mt-0.5 text-xs leading-snug text-slate-500">
               Buat akun pencari kerja dan lengkapi profil serta CV kamu
             </p>
 
-            {error && <div className="alert-error mt-4">{error}</div>}
+            {error && <div className="alert-error mt-3 py-2 text-xs">{error}</div>}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
               <div>
-                <label className="label">
+                <label className="label mb-1 text-[11px]">
                   Nama Lengkap <RequiredStar />
                 </label>
-                <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+                <input
+                  className="input h-9 px-3 py-1.5 text-xs"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
               </div>
               <div>
-                <label className="label">
+                <label className="label mb-1 text-[11px]">
                   Email <RequiredStar />
                 </label>
                 <input
                   type="email"
-                  className="input"
+                  className="input h-9 px-3 py-1.5 text-xs"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
               <div>
-                <label className="label">
+                <label className="label mb-1 text-[11px]">
                   Password (min. 8 karakter) <RequiredStar />
                 </label>
                 <input
                   type="password"
                   minLength={8}
-                  className="input"
+                  className="input h-9 px-3 py-1.5 text-xs"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
               </div>
-              <button type="submit" className="btn w-full" disabled={loading}>
-                <UserPlus className="mr-2 h-4 w-4" />
+              <button type="submit" className="btn h-9 w-full py-1.5 text-xs" disabled={loading}>
+                <UserPlus className="mr-1.5 h-3.5 w-3.5" />
                 {loading ? 'Mendaftarkan...' : 'Daftar Akun'}
               </button>
             </form>
 
-            <p className="mt-5 text-center text-xs text-slate-600">
+            <p className="mt-4 border-t border-slate-100 pt-3 text-center text-xs text-slate-600">
               Sudah punya akun?{' '}
               <Link href="/login?tab=candidate" className="font-bold text-brand-blue hover:underline">
                 Login Kandidat
@@ -116,32 +121,32 @@ export default function RegisterCandidatePage() {
           </>
         ) : (
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-brand-blue">
-              <MailCheck className="h-6 w-6" />
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-brand-blue">
+              <MailCheck className="h-5 w-5" />
             </div>
 
-            <h1 className="mt-4 text-xl font-extrabold text-brand-dark">Cek Kotak Masuk Email Anda</h1>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            <h1 className="mt-3 text-lg font-extrabold text-brand-dark">Cek Kotak Masuk Email Anda</h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
               Kami telah mengirimkan tautan verifikasi ke{' '}
               <span className="font-bold text-slate-800">{email}</span>. Silakan buka email tersebut dan klik tombol{' '}
               <span className="font-semibold text-brand-blue">Verifikasi Email Sekarang</span>.
             </p>
 
-            {error && <div className="alert-error mt-4 text-left">{error}</div>}
+            {error && <div className="alert-error mt-3 py-2 text-left text-xs">{error}</div>}
             {info && (
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
                 {info}
               </div>
             )}
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-4 space-y-2.5">
               <button
                 type="button"
                 onClick={handleResend}
                 disabled={cooldown > 0}
-                className="btn w-full disabled:opacity-50"
+                className="btn h-9 w-full py-1.5 text-xs disabled:opacity-50"
               >
-                <RefreshCw className="mr-2 h-4 w-4" />
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                 {cooldown > 0 ? `Kirim Ulang dalam ${cooldown} detik` : 'Kirim Ulang Email Verifikasi'}
               </button>
 
