@@ -121,7 +121,7 @@ function CandidateProfileContent() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
-  // Custom Pop-up Modals (menggantikan alert/confirm localhost)
+  // Custom Pop-up Modals
   const [successModal, setSuccessModal] = useState<{ open: boolean; title: string; message: string }>({
     open: false,
     title: '',
@@ -564,6 +564,17 @@ function CandidateProfileContent() {
     setMsg('');
 
     try {
+      // Validasi awal pengalaman kerja baru sebelum request ke backend
+      const filledNewExps = newExperiences.filter((exp) => exp.jobTitle.trim() && exp.companyName.trim());
+      for (const exp of filledNewExps) {
+        if (!exp.startDate) {
+          setError(`Tanggal mulai wajib diisi untuk pengalaman "${exp.jobTitle}".`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setSaving(false);
+          return;
+        }
+      }
+
       // 1. Proses sertifikasi & upload file sertifikat jika ada
       const processedCerts: CertificationItem[] = [];
       for (const cert of certList) {
@@ -689,11 +700,7 @@ function CandidateProfileContent() {
         },
       });
 
-      const filledNewExps = newExperiences.filter((exp) => exp.jobTitle.trim() && exp.companyName.trim());
       for (const exp of filledNewExps) {
-        if (!exp.startDate) {
-          throw new Error(`Tanggal mulai wajib diisi untuk pengalaman "${exp.jobTitle}".`);
-        }
         latestRes = await api<{ data: FullCandidateData }>('/candidate/experiences', {
           method: 'POST',
           body: {
@@ -723,7 +730,7 @@ function CandidateProfileContent() {
         setTimeout(() => router.push(returnTo), 1400);
       }
     } catch (e) {
-      setError(errMsg(e));
+      setError(e instanceof Error ? e.message : errMsg(e));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
@@ -1538,7 +1545,7 @@ function CandidateProfileContent() {
           </div>
         </div>
 
-        {/* 6. PORTFOLIO (REPEATER: BISA TAMBAH BANYAK LINK & UPLOAD PDF) */}
+        {/* 6. PORTFOLIO */}
         <div className="card space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <FolderKanban className="h-5 w-5 text-brand-blue" />
@@ -1643,7 +1650,7 @@ function CandidateProfileContent() {
           </div>
         </div>
 
-        {/* 7. MEDIA SOSIAL (5 INPUT UTAMA 1-1 + TAMBAHKAN LAINNYA) */}
+        {/* 7. MEDIA SOSIAL */}
         <div className="card space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Globe className="h-5 w-5 text-brand-blue" />

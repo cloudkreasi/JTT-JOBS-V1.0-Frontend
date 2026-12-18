@@ -254,6 +254,14 @@ function resolveFileUrl(path?: string | null) {
   return path.startsWith('http') ? path : `${FILE_BASE}${path}`;
 }
 
+function normalizeCvPath(raw?: string | null) {
+  if (!raw) return '';
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+  // Ambil nama file saja (setelah slash terakhir) lalu paksa ke /uploads/cv/
+  const filename = raw.split('/').filter(Boolean).pop();
+  return filename ? `/uploads/cv/${filename}` : '';
+}
+
 function calcExperienceMonths(experiences?: Applicant['experiences']): number {
   if (!Array.isArray(experiences) || experiences.length === 0) return 0;
   const now = new Date();
@@ -570,7 +578,7 @@ function ManageRecruitmentContent() {
 
   const renderApplicantDetailModal = (applicant: Applicant) => {
     const raw = applicant as any;
-    const cvLink = applicant.cv_snapshot_path || applicant.cv_path;
+    const cvLink = normalizeCvPath(applicant.cv_snapshot_path || applicant.cv_path);
     const waUrl = applicant.phone ? formatWhatsAppUrl(applicant.phone) : '';
     const emailHref = buildEmailHref(applicant.candidate_email, job?.title);
 
@@ -1350,7 +1358,7 @@ function ManageRecruitmentContent() {
                   <div className="space-y-3.5">
                     {filteredApplicants.map((a) => {
                       const raw = a as any;
-                      const cvLink = a.cv_snapshot_path || a.cv_path;
+                      const cvLink = normalizeCvPath(a.cv_snapshot_path || a.cv_path);
                       const waUrl = a.phone ? formatWhatsAppUrl(a.phone) : '';
                       const emailHref = buildEmailHref(a.candidate_email, job.title);
                       const expMonths = calcExperienceMonths(a.experiences);
