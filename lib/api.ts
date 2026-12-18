@@ -1,5 +1,5 @@
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
-export const FILE_BASE = BASE.replace(/\/api$/, '');
+export const FILE_BASE = BASE.replace(/\/api\/?$/, '');
 
 export class ApiError extends Error {
   constructor(
@@ -24,15 +24,28 @@ export async function api<T>(
   opts: { method?: string; body?: unknown } = {}
 ): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const isFormData = typeof FormData !== 'undefined' && opts.body instanceof FormData;
+
+  const headers: Record<string, string> = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  if (!isFormData && opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   const res = await fetch(BASE + path, {
     method: opts.method ?? 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    headers,
+    body:
+      opts.body === undefined
+        ? undefined
+        : isFormData
+        ? (opts.body as FormData)
+        : JSON.stringify(opts.body),
     cache: 'no-store',
   });
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && !path.startsWith('/auth/login')) {
@@ -64,26 +77,45 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
 
 /**
  * Membuka file privat (CV kandidat, NPWP, NIB perusahaan) dengan menyertakan Bearer token
+ * Tab dibuka lebih awal agar tidak diblokir oleh pop-up blocker browser.
  */
 export async function openProtectedFile(relativePath: string) {
+  if (!relativePath) return;
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const url = relativePath.startsWith('http') ? relativePath : `${FILE_BASE}${relativePath}`;
 
-  const res = await fetch(url, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const newTab = window.open('', '_blank', 'noopener,noreferrer');
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, err.message ?? 'Kamu tidak memiliki akses untuk membuka file ini');
+  try {
+    const res = await fetch(url, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    if (!res.ok) {
+      newTab?.close();
+      const err = await res.json().catch(() => ({}));
+      throw new ApiError(
+        res.status,
+        err.message ?? 'Kamu tidak memiliki akses untuk membuka file ini'
+      );
+    }
+
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    if (newTab) {
+      newTab.location.href = blobUrl;
+    } else {
+      window.location.href = blobUrl;
+    }
+
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  } catch (err) {
+    newTab?.close();
+    throw err;
   }
-
-  const blob = await res.blob();
-  const blobUrl = URL.createObjectURL(blob);
-  window.open(blobUrl, '_blank', 'noopener,noreferrer');
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
 export function qs(o: Record<string, string | number | undefined>) {

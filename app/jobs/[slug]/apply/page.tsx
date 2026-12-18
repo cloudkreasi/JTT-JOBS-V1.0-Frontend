@@ -11,7 +11,7 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { api, errMsg, FILE_BASE } from "@/lib/api";
+import { api, errMsg, openProtectedFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { FullCandidateData, Recruitment } from "@/lib/types";
 
@@ -73,13 +73,22 @@ export default function ApplyJobPage() {
     try {
       await api(`/applications/apply/${job.id}`, {
         method: "POST",
-        body: JSON.stringify({ coverLetter }),
+        body: { coverLetter },
       });
       router.push("/applications?success=1");
     } catch (err) {
       setError(errMsg(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOpenCv = async (cvPath: string) => {
+    setError("");
+    try {
+      await openProtectedFile(cvPath);
+    } catch (err) {
+      setError(errMsg(err));
     }
   };
 
@@ -106,7 +115,6 @@ export default function ApplyJobPage() {
   const completion = profile?.completion ?? 0;
   const expCount = profile?.experiences?.length ?? 0;
   const cvPath = p?.cv_path || "";
-  const cvUrl = cvPath ? (cvPath.startsWith("http") ? cvPath : `${FILE_BASE}${cvPath}`) : "";
   const locationText = job.regency_name
     ? `${job.regency_name}, ${job.province_name}`
     : job.province_name;
@@ -195,16 +203,15 @@ export default function ApplyJobPage() {
           <div className="mt-4">
             <span className="text-xs text-slate-400">File CV Terlampir</span>
             <div className="mt-1">
-              {cvUrl ? (
-                <a
-                  href={cvUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              {cvPath ? (
+                <button
+                  type="button"
+                  onClick={() => handleOpenCv(cvPath)}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline"
                 >
                   <FileText className="h-4 w-4" /> Lihat / Unduh CV Saat Ini
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                </a>
+                </button>
               ) : (
                 <p className="text-xs font-medium text-rose-500">
                   Belum ada file CV yang diunggah.
