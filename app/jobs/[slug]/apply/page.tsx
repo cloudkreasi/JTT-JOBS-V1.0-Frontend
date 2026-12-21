@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
   FileText,
   Pencil,
   Send,
@@ -104,8 +105,12 @@ export default function ApplyJobPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">
         <div className="alert-error">{error || "Lowongan tidak ditemukan."}</div>
-        <Link href="/" className="btn-outline mt-4 inline-flex text-xs">
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke Beranda
+        <Link
+          href="/jobs"
+          className="btn-outline mt-4 inline-flex items-center gap-1.5 text-xs"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Daftar Lowongan</span>
         </Link>
       </div>
     );
@@ -122,12 +127,22 @@ export default function ApplyJobPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] py-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <Link
-          href={`/jobs/${slug}`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-brand-blue"
-        >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Detail Lowongan
-        </Link>
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+          <Link href="/jobs" className="font-medium transition hover:text-brand-blue">
+            Lowongan
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <Link
+            href={`/jobs/${slug}`}
+            className="max-w-[220px] truncate font-medium transition hover:text-brand-blue"
+            title={job.title}
+          >
+            {job.title}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <span className="font-semibold text-slate-800">Lamar</span>
+        </nav>
 
         {/* Header Lowongan */}
         <div className="mt-5 rounded-2xl border border-blue-100 bg-gradient-to-r from-[#F0F7FF] to-white p-6 shadow-xs">

@@ -20,7 +20,6 @@ export interface MasterItem {
   name: string;
 }
 
-// Provinsi (id 2 digit) & Kota/Kabupaten (id 4 digit) dari tabel reg_*
 export interface RegionItem {
   id: string;
   name: string;
@@ -40,6 +39,7 @@ export interface Recruitment {
   id: number;
   slug: string;
   company_id: number;
+  company_slug?: string;
   company_name: string;
   company_logo_path?: string | null;
   company_industry: string | null;
@@ -76,6 +76,7 @@ export interface Recruitment {
 
 export interface Company {
   id: number;
+  slug?: string;
   name: string;
   logo_path?: string | null;
   industry: string | null;
@@ -103,6 +104,8 @@ export interface Company {
   active_recruitments?: number;
   pic_emails?: string | null;
   pic_email_verified?: number;
+  last_active_at?: string | null;
+  created_at?: string;
 }
 
 export interface CandidateProfile {

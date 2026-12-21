@@ -9,6 +9,7 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   Gift,
   MapPin,
   Send,
@@ -90,8 +91,12 @@ export default function JobDetailPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12">
         <div className="alert-error">{error || 'Lowongan tidak ditemukan'}</div>
-        <Link href="/" className="btn-outline mt-4">
-          <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke Lowongan
+        <Link
+          href="/jobs"
+          className="btn-outline mt-4 inline-flex items-center gap-1.5 text-xs"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Daftar Lowongan</span>
         </Link>
       </div>
     );
@@ -103,9 +108,14 @@ export default function JobDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <Link href="/" className="inline-flex items-center text-sm font-medium text-slate-600 hover:text-brand-blue">
-        <ArrowLeft className="mr-1.5 h-4 w-4" /> Kembali ke Daftar Lowongan
-      </Link>
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+        <Link href="/jobs" className="font-medium transition hover:text-brand-blue">
+          Lowongan
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span className="truncate font-semibold text-slate-800">{job.title}</span>
+      </nav>
 
       <div className="card mt-4">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">

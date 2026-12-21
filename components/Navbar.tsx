@@ -1,9 +1,22 @@
 "use client";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Building2, LogIn, LogOut, Menu, UserCircle, X } from "lucide-react";
+import {
+  Bookmark,
+  Briefcase,
+  Building2,
+  ChevronDown,
+  FileText,
+  HelpCircle,
+  LogIn,
+  LogOut,
+  Menu,
+  User as UserIcon,
+  UserCircle,
+  X,
+} from "lucide-react";
 import { api, FILE_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { roleLabel } from "@/lib/format";
@@ -75,10 +88,11 @@ function NavbarContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [fetchedAvatar, setFetchedAvatar] = useState("");
   const [overrideAvatar, setOverrideAvatar] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const directAvatar = resolveAvatarUrl(extractPhotoPath(user));
 
@@ -121,7 +135,6 @@ function NavbarContent() {
     loadAvatar(false);
   }, [loadAvatar, pathname]);
 
-  // Dengarkan event update real-time dari halaman profil kandidat / perusahaan
   useEffect(() => {
     const onProfileUpdated = (e: Event) => {
       const detail = (e as CustomEvent<{ avatarUrl?: string | null }>).detail;
@@ -140,12 +153,25 @@ function NavbarContent() {
     return () => window.removeEventListener("profile-updated", onProfileUpdated);
   }, [loadAvatar]);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    if (profileMenuOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [profileMenuOpen]);
+
   const rawResolved =
     overrideAvatar !== null ? overrideAvatar : fetchedAvatar || directAvatar;
   const avatarSrc = !imgError ? rawResolved : "";
 
   useEffect(() => {
     setMobileOpen(false);
+    setProfileMenuOpen(false);
   }, [pathname, searchParams]);
 
   useEffect(() => {
@@ -155,61 +181,22 @@ function NavbarContent() {
     };
   }, [mobileOpen]);
 
-  useEffect(() => {
-    if (pathname !== "/") {
-      setActiveHash("");
-      return;
-    }
-
-    const sectionIds = ["kategori", "keunggulan"];
-    const initialHash = window.location.hash.replace("#", "");
-    setActiveHash(sectionIds.includes(initialHash) ? initialHash : "");
-
-    let ticking = false;
-    const handleScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        if (window.scrollY < 100) {
-          setActiveHash((prev) => (prev !== "" ? "" : prev));
-        } else {
-          const scrollPosition = window.scrollY + 140;
-          let current = "";
-          for (let i = sectionIds.length - 1; i >= 0; i--) {
-            const el = document.getElementById(sectionIds[i]);
-            if (el && el.offsetTop <= scrollPosition) {
-              current = sectionIds[i];
-              break;
-            }
-          }
-          setActiveHash((prev) => (prev !== current ? current : prev));
-        }
-        ticking = false;
-      });
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [pathname]);
-
   const isStaffPortal =
     pathname.startsWith("/admin") || pathname.startsWith("/superadmin");
   if (isStaffPortal && !user) return null;
 
-  const isAdminRole =
-    user?.role === "admin" || user?.role === "super_admin";
+  const isAdminRole = user?.role === "admin" || user?.role === "super_admin";
+  const isCandidate = user?.role === "candidate";
 
-  let links: { href: string; label: string }[] = [
-    { href: "/", label: "Lowongan" },
-    { href: "/#kategori", label: "Kategori" },
-    { href: "/#keunggulan", label: "Keunggulan" },
+  let links: { href: string; label: string; icon?: "jobs" | "companies" }[] = [
+    { href: "/jobs", label: "Lowongan Pekerjaan", icon: "jobs" },
+    { href: "/companies", label: "Perusahaan", icon: "companies" },
   ];
 
-  if (user?.role === "candidate") {
+  if (isCandidate) {
     links = [
-      { href: "/", label: "Cari Lowongan" },
-      { href: "/applications", label: "Lamaran Saya" },
-      { href: "/profile", label: "Profil & CV" },
+      { href: "/jobs", label: "Lowongan Pekerjaan", icon: "jobs" },
+      { href: "/companies", label: "Perusahaan", icon: "companies" },
     ];
   } else if (user?.role === "company") {
     links = [
@@ -232,12 +219,8 @@ function NavbarContent() {
       const targetTab = href.split("tab=")[1];
       return pathname === "/admin" && currentAdminTab === targetTab;
     }
-    if (href.startsWith("/#")) {
-      const hash = href.slice(2);
-      return pathname === "/" && activeHash === hash;
-    }
     if (href === "/") {
-      return pathname === "/" && activeHash === "";
+      return pathname === "/";
     }
     if (href === "/dashboard") {
       return (
@@ -248,17 +231,10 @@ function NavbarContent() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const handleLinkClick = (href: string) => {
-    if (href.startsWith("/#")) {
-      setActiveHash(href.slice(2));
-    } else if (href === "/") {
-      setActiveHash("");
-    }
-  };
-
   const handleLogout = () => {
     const prevRole = user?.role;
     setMobileOpen(false);
+    setProfileMenuOpen(false);
     logout();
 
     if (prevRole === "admin") {
@@ -293,11 +269,7 @@ function NavbarContent() {
         >
           {/* Kiri: Logo + Navigasi */}
           <div className="flex h-full items-center gap-8">
-            <Link
-              href={homeHref}
-              onClick={() => handleLinkClick(homeHref)}
-              className="flex shrink-0 items-center"
-            >
+            <Link href={homeHref} className="flex shrink-0 items-center">
               <Image
                 src="/images/Logo Jalur Tumbuh.jpeg"
                 alt="Logo Jalurtumbuh"
@@ -309,21 +281,22 @@ function NavbarContent() {
             </Link>
 
             {links.length > 0 && (
-              <nav className="hidden items-center gap-1.5 md:flex">
+              <nav className="hidden items-center gap-2 md:flex">
                 {links.map((item) => {
                   const active = isLinkActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => handleLinkClick(item.href)}
-                      className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
+                      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
                         active
-                          ? "bg-brand-blue/10 text-brand-blue ring-1 ring-brand-blue/20"
-                          : "text-slate-600 hover:bg-white hover:text-brand-blue"
+                          ? "bg-blue-50 text-brand-blue"
+                          : "text-slate-700 hover:bg-white hover:text-brand-blue"
                       }`}
                     >
-                      {item.label}
+                      {item.icon === "jobs" && <Briefcase className="h-4 w-4 shrink-0" />}
+                      {item.icon === "companies" && <Building2 className="h-4 w-4 shrink-0" />}
+                      <span>{item.label}</span>
                     </Link>
                   );
                 })}
@@ -331,9 +304,88 @@ function NavbarContent() {
             )}
           </div>
 
-          {/* Kanan: Profil & Keluar / Login */}
-          <div className="hidden items-center gap-2.5 md:flex">
-            {user ? (
+          {/* Kanan: Kandidat Login / Role Lain / Publik */}
+          <div className="hidden items-center gap-3 md:flex">
+            {isCandidate && user ? (
+              <>
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((prev) => !prev)}
+                    className="group flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 text-sm font-semibold text-slate-800 transition hover:bg-white"
+                  >
+                    {avatarSrc ? (
+                      <img
+                        src={avatarSrc}
+                        alt={user.name}
+                        onError={() => setImgError(true)}
+                        className="h-8 w-8 shrink-0 rounded-full border border-blue-200 object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-brand-blue">
+                        <UserIcon className="h-4 w-4" />
+                      </span>
+                    )}
+                    <span className="max-w-[160px] truncate">{user.name}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-all group-hover:text-brand-blue ${
+                        profileMenuOpen
+                          ? "rotate-180 text-brand-blue"
+                          : "text-slate-500"
+                      }`}
+                    />
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
+                      <Link
+                        href="/profile"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue"
+                      >
+                        <UserIcon className="h-4 w-4 text-slate-500" />
+                        <span>Profil</span>
+                      </Link>
+                      <Link
+                        href="/applications"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue"
+                      >
+                        <FileText className="h-4 w-4 text-slate-500" />
+                        <span>Riwayat Lamaran</span>
+                      </Link>
+                      <button
+                        type="button"
+                        disabled
+                        className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-400"
+                      >
+                        <Bookmark className="h-4 w-4 text-slate-400" />
+                        <span>Lowongan disimpan</span>
+                      </button>
+
+                      <div className="my-1.5 border-t border-slate-100" />
+
+                      <button
+                        type="button"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-blue"
+                      >
+                        <HelpCircle className="h-4 w-4 text-slate-500" />
+                        <span>Bantuan</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Keluar
+                </button>
+              </>
+            ) : user ? (
               <>
                 <div
                   className={`flex items-center rounded-full border border-blue-200/80 bg-white pr-2 text-xs shadow-2xs ${
@@ -424,16 +476,15 @@ function NavbarContent() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => {
-                        handleLinkClick(item.href);
-                        setMobileOpen(false);
-                      }}
-                      className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors duration-150 ${
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition-colors duration-150 ${
                         active
                           ? "bg-blue-50 text-brand-blue"
                           : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
+                      {item.icon === "jobs" && <Briefcase className="h-4 w-4 shrink-0" />}
+                      {item.icon === "companies" && <Building2 className="h-4 w-4 shrink-0" />}
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -444,32 +495,66 @@ function NavbarContent() {
             <div>
               {user ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {avatarSrc ? (
-                        <img
-                          src={avatarSrc}
-                          alt={user.name}
-                          onError={() => setImgError(true)}
-                          className={`h-8 w-8 shrink-0 rounded-full border border-blue-200 ${
-                            user.role === "company"
-                              ? "bg-white object-contain p-0.5"
-                              : "object-cover"
-                          }`}
-                        />
-                      ) : (
-                        <UserCircle className="h-6 w-6 shrink-0 text-brand-blue" />
-                      )}
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">
-                          {user.name}
-                        </p>
-                        <p className="text-xs font-medium text-brand-blue">
-                          {roleLabel[user.role] ?? user.role}
-                        </p>
-                      </div>
+                  <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+                    {avatarSrc ? (
+                      <img
+                        src={avatarSrc}
+                        alt={user.name}
+                        onError={() => setImgError(true)}
+                        className={`h-8 w-8 shrink-0 rounded-full border border-blue-200 ${
+                          user.role === "company"
+                            ? "bg-white object-contain p-0.5"
+                            : "object-cover"
+                        }`}
+                      />
+                    ) : (
+                      <UserCircle className="h-6 w-6 shrink-0 text-brand-blue" />
+                    )}
+                    <div>
+                      <p className="text-sm font-bold text-slate-800">{user.name}</p>
+                      <p className="text-xs font-medium text-brand-blue">
+                        {roleLabel[user.role] ?? user.role}
+                      </p>
                     </div>
                   </div>
+
+                  {isCandidate && (
+                    <div className="flex flex-col space-y-1">
+                      <Link
+                        href="/profile"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <UserIcon className="h-4 w-4 text-slate-500" />
+                        <span>Profil</span>
+                      </Link>
+                      <Link
+                        href="/applications"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <FileText className="h-4 w-4 text-slate-500" />
+                        <span>Riwayat Lamaran</span>
+                      </Link>
+                      <button
+                        type="button"
+                        disabled
+                        className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-400"
+                      >
+                        <Bookmark className="h-4 w-4 text-slate-400" />
+                        <span>Lowongan disimpan</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <HelpCircle className="h-4 w-4 text-slate-500" />
+                        <span>Bantuan</span>
+                      </button>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -506,7 +591,11 @@ function NavbarContent() {
 
 export default function Navbar() {
   return (
-    <Suspense fallback={<header className="fixed left-0 top-0 z-50 h-16 w-[100vw] border-b border-blue-200/80 bg-[#F7FAFF]" />}>
+    <Suspense
+      fallback={
+        <header className="fixed left-0 top-0 z-50 h-16 w-[100vw] border-b border-blue-200/80 bg-[#F7FAFF]" />
+      }
+    >
       <NavbarContent />
     </Suspense>
   );

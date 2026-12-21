@@ -330,21 +330,19 @@ export default function HomePage() {
         className="bg-gradient-to-b from-white via-slate-50/60 to-white py-12 sm:py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-extrabold text-slate-900 sm:text-[26px]">
-                Lowongan Tersedia
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                Klik kartu lowongan untuk melihat detail kualifikasi dan
-                mengirim lamaran
-              </p>
-            </div>
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-extrabold text-slate-900 sm:text-[26px]">
+              Lowongan Kerja Tersedia
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+              Klik kartu lowongan untuk melihat detail kualifikasi dan mengirim
+              lamaran
+            </p>
 
-            <div className="flex items-center gap-2.5">
-              {(q || categoryId || employmentTypeId || provinceId || regencyId) && (
+            {(q || categoryId || employmentTypeId || provinceId || regencyId) && (
+              <div className="mt-4 flex items-center justify-center">
                 <button
-                  className="btn-outline py-1.5 text-xs"
+                  className="btn-outline inline-flex items-center py-1.5 text-xs"
                   onClick={() => {
                     setQ("");
                     setCategoryId("");
@@ -356,11 +354,8 @@ export default function HomePage() {
                   <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" /> Reset
                   Filter
                 </button>
-              )}
-              <span className="rounded-full border border-blue-200/80 bg-blue-50/80 px-4 py-1.5 text-xs font-bold text-brand-blue">
-                {meta?.total ?? 0} posisi dibuka
-              </span>
-            </div>
+              </div>
+            )}
           </div>
 
           {error && <div className="alert-error mb-6">{error}</div>}
